@@ -14,3 +14,13 @@ pillow
 opencv-python-headless
 numpy
 matplotlib
+
+# M3/M4 additions
+ultralytics
+torch
+torchvision
+scikit-image
+scipy
+reportlab
+openpyxl
+pandas

@@ -26,3 +26,7 @@ class Inspection(Base):
     asset = relationship("InfrastructureAsset", back_populates="inspections")
     inspector = relationship("User", foreign_keys=[inspector_id])
     images = relationship("Image", back_populates="inspection", cascade="all, delete-orphan")
+
+    # M3/M4 additions
+    maintenance_tasks = relationship("MaintenanceTask", back_populates="inspection", cascade="all, delete-orphan")
+    reports = relationship("ReportRecord", back_populates="inspection", cascade="all, delete-orphan")

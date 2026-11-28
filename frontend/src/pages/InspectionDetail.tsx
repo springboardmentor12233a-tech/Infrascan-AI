@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Navbar } from '../components/Navbar'
 import { AuthenticatedImage } from '../components/AuthenticatedImage'
+import { AIAnalysisPanel } from '../components/AIAnalysisPanel'
+import { ReportButton } from '../components/ReportButton'
 import { useAuth } from '../context/AuthContext'
 import {
   imagesApi,
@@ -25,6 +27,8 @@ export const InspectionDetailPage: React.FC = () => {
   // Track preprocessing in progress
   const [reprocessingId, setReprocessingId] = useState<number | null>(null)
   const [reprocessingAll, setReprocessingAll] = useState(false)
+  // Track per-image AI panel expansion
+  const [expandedAI, setExpandedAI] = useState<Record<number, boolean>>({})
 
   const inspectionId = id ? parseInt(id, 10) : 0
 
@@ -121,6 +125,10 @@ export const InspectionDetailPage: React.FC = () => {
     }
   }
 
+  const toggleAIPanel = (imageId: number) => {
+    setExpandedAI((prev) => ({ ...prev, [imageId]: !prev[imageId] }))
+  }
+
   const canUpload =
     role === 'admin' ||
     role === 'civil_engineer' ||
@@ -142,6 +150,19 @@ export const InspectionDetailPage: React.FC = () => {
             <span>Back to Inspections Registry</span>
           </Link>
           <div className="flex items-center space-x-3">
+            {/* Report Button */}
+            {inspection && (
+              <ReportButton inspectionId={inspection.inspection_id} />
+            )}
+            {/* Report Page Link */}
+            {inspection && (
+              <Link
+                to={`/inspections/${inspection.inspection_id}/report`}
+                className="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center space-x-1"
+              >
+                <span>📊 Report History</span>
+              </Link>
+            )}
             {canReprocessAll && images.length > 0 && (
               <button
                 onClick={handlePreprocessAll}
@@ -209,7 +230,7 @@ export const InspectionDetailPage: React.FC = () => {
                     </span>
                   </div>
                   <h1 className="text-xl font-bold text-slate-900 mt-1">
-                    {inspection.asset_name || `Asset #${inspection.asset_id}`}
+                    {(inspection as any).asset_name || `Asset #${inspection.asset_id}`}
                   </h1>
                 </div>
 
@@ -223,7 +244,7 @@ export const InspectionDetailPage: React.FC = () => {
                   <div>
                     <span className="text-slate-400">Assigned Inspector: </span>
                     <span className="font-semibold text-slate-800">
-                      {inspection.inspector_name || `User #${inspection.inspector_id}`}
+                      {(inspection as any).inspector_name || `User #${inspection.inspector_id}`}
                     </span>
                   </div>
                   <div>
@@ -244,7 +265,7 @@ export const InspectionDetailPage: React.FC = () => {
                     Inspection Photo Gallery
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Compare original photographs with CLAHE-enhanced model inputs.
+                    Compare original photographs with CLAHE-enhanced model inputs. Click "🔬 AI Analysis" on each image for crack detection results.
                   </p>
                 </div>
               </div>
@@ -273,6 +294,7 @@ export const InspectionDetailPage: React.FC = () => {
                       role === 'admin' ||
                       role === 'civil_engineer' ||
                       img.uploaded_by === user?.user_id
+                    const isAIExpanded = expandedAI[img.image_id] || false
 
                     return (
                       <div
@@ -454,15 +476,23 @@ export const InspectionDetailPage: React.FC = () => {
 
                           {/* Footer with action buttons */}
                           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                            {canUserReprocess && (
+                            <div className="flex items-center space-x-3">
+                              {canUserReprocess && (
+                                <button
+                                  onClick={() => handlePreprocessSingle(img.image_id)}
+                                  disabled={isReprocessingThis}
+                                  className="text-indigo-600 hover:text-indigo-800 font-semibold disabled:opacity-50"
+                                >
+                                  {isReprocessingThis ? 'Processing...' : '🔄 Preprocess'}
+                                </button>
+                              )}
                               <button
-                                onClick={() => handlePreprocessSingle(img.image_id)}
-                                disabled={isReprocessingThis}
-                                className="text-indigo-600 hover:text-indigo-800 font-semibold disabled:opacity-50"
+                                onClick={() => toggleAIPanel(img.image_id)}
+                                className="text-teal-600 hover:text-teal-800 font-semibold"
                               >
-                                {isReprocessingThis ? 'Processing...' : '🔄 Re-run Preprocessing'}
+                                {isAIExpanded ? '🔬 Hide AI Analysis' : '🔬 AI Analysis'}
                               </button>
-                            )}
+                            </div>
 
                             {(role === 'admin' ||
                               role === 'civil_engineer' ||
@@ -476,6 +506,13 @@ export const InspectionDetailPage: React.FC = () => {
                                 </button>
                               )}
                           </div>
+
+                          {/* AI Analysis Panel — collapsible */}
+                          {isAIExpanded && (
+                            <div className="mt-3 pt-3 border-t border-slate-200">
+                              <AIAnalysisPanel imageId={img.image_id} />
+                            </div>
+                          )}
                         </div>
                       </div>
                     )

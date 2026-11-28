@@ -50,3 +50,6 @@ class InfrastructureAsset(Base):
     # Relationships
     creator = relationship("User", foreign_keys=[created_by])
     inspections = relationship("Inspection", back_populates="asset", cascade="all, delete-orphan")
+
+    # M3/M4 additions
+    maintenance_tasks = relationship("MaintenanceTask", back_populates="asset")
