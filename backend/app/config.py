@@ -5,7 +5,12 @@ Pydantic-settings reads these from environment variables or from a .env file
 automatically. Changing a value here is as simple as updating .env.
 """
 
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_DB_FILE = (BASE_DIR / "infrascan.db").resolve()
+ENV_FILE = BASE_DIR / ".env"
 
 
 class Settings(BaseSettings):
@@ -14,7 +19,7 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # ── Database ──────────────────────────────────────────────────────────────
-    DATABASE_URL: str = "sqlite:///./infrascan.db"  # SQLite fallback
+    DATABASE_URL: str = f"sqlite:///{DEFAULT_DB_FILE.as_posix()}"  # Canonical SQLite file
 
     # ── JWT ───────────────────────────────────────────────────────────────────
     SECRET_KEY: str = "changeme"
@@ -38,8 +43,8 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
 
-    # Pydantic-settings config: look for a .env file in the same dir as this file
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # Pydantic-settings config: look for a .env file in the backend root
+    model_config = SettingsConfigDict(env_file=str(ENV_FILE), extra="ignore")
 
 
 # Single shared instance – import this everywhere

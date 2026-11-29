@@ -48,10 +48,11 @@ def on_startup():
     Base.metadata.create_all(bind=engine)
     print(f"[OK] {settings.APP_NAME} started - DB tables ready")
 
-    from app.services.seed import seed_roles
+    from app.services.seed import seed_roles, seed_demo_users
     db = SessionLocal()
     try:
         seed_roles(db)
+        seed_demo_users(db)
     finally:
         db.close()
 
