@@ -27,12 +27,12 @@ def assess_quality(
     # Brightness using mean pixel intensity
     brightness = float(np.mean(gray))
 
-    if blur_score < blur_threshold:
+    if brightness > 230:
+        status = "overexposed"
+    elif blur_score < blur_threshold:
         status = "blurry"
     elif brightness < brightness_threshold:
         status = "low_light"
-    elif brightness > 230:
-        status = "overexposed"
     else:
         status = "ok"
 

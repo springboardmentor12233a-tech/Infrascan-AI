@@ -1,6 +1,6 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Optional
 from app.models.inspection_image import QualityStatus
 
 
@@ -39,7 +39,41 @@ class ImageOut(BaseModel):
     bounding_boxes: Optional[str] = None
     damage_types: Optional[str] = None
     risk_score: Optional[float] = None
+    gps_latitude: Optional[float] = None
+    gps_longitude: Optional[float] = None
+    gps_altitude: Optional[float] = None
+    is_tiled: bool = False
     uploaded_at: datetime
     url: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ChunkInitRequest(BaseModel):
+    inspection_id: int = Field(..., description="Target inspection ID")
+    filename: str = Field(..., description="Original image filename (e.g., drone_inspection_01.jpg)")
+    total_chunks: int = Field(..., ge=1, description="Total number of chunks to be uploaded")
+    total_size_bytes: int = Field(..., gt=0, description="Total expected file size in bytes")
+    md5_hash: Optional[str] = Field(None, description="Optional expected MD5 checksum of full file")
+
+
+class ChunkInitResponse(BaseModel):
+    upload_id: str
+    inspection_id: int
+    filename: str
+    total_chunks: int
+    total_size_bytes: int
+    message: str
+
+
+class ChunkStatusResponse(BaseModel):
+    upload_id: str
+    inspection_id: int
+    filename: str
+    total_chunks: int
+    received_chunks: List[int]
+    is_ready_to_complete: bool
+
+
+class ChunkCompleteRequest(BaseModel):
+    upload_id: str = Field(..., description="Upload session UUID received during initialization")

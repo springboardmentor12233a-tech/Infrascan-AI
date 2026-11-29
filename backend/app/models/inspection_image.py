@@ -18,9 +18,11 @@ from app.database import Base
 
 
 class QualityStatus(str, enum.Enum):
-    OK         = "ok"
-    BLURRY     = "blurry"
-    LOW_LIGHT  = "low_light"
+    OK          = "ok"
+    BLURRY      = "blurry"
+    LOW_LIGHT   = "low_light"
+    OVEREXPOSED = "overexposed"
+    INCOMPLETE  = "incomplete"
 
 
 class InspectionImage(Base):
@@ -90,6 +92,10 @@ class InspectionImage(Base):
     bounding_boxes: Mapped[str | None] = mapped_column(String(2000), nullable=True)  # JSON-serialized boxes
     damage_types: Mapped[str | None] = mapped_column(String(2000), nullable=True)    # JSON-serialized multi-class damage
     risk_score: Mapped[float | None] = mapped_column(Float, nullable=True)            # Overall damage risk score (0-100)
+    gps_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    gps_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    gps_altitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_tiled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False
