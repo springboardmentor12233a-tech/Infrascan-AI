@@ -53,73 +53,80 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden font-sans">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none" />
+    <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden font-sans">
+      {/* Background Subtle Hairline Grid Pattern */}
+      <div 
+        className="absolute inset-0 opacity-[0.03] pointer-events-none"
+        style={{
+          backgroundImage: 'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)',
+          backgroundSize: '32px 32px'
+        }}
+      />
 
-      <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 border border-slate-200 relative z-10 space-y-6">
-        <div className="text-center space-y-2">
-          <div className="h-12 w-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-md mx-auto mb-3">
-            <HardHat className="w-6 h-6" />
+      <div className="max-w-md w-full bg-white rounded-lg shadow-card p-7 border border-slate-200 relative z-10 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="text-center space-y-1.5">
+          <div className="h-10 w-10 bg-slate-900 rounded flex items-center justify-center text-white mx-auto mb-2 border border-slate-800">
+            <HardHat className="w-5 h-5 text-blue-400" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create Inspector Account</h1>
-          <p className="text-xs text-slate-500 font-medium">Join the InfraScan Civil Asset Inspection Team</p>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">Create Inspector Account</h1>
+          <p className="text-xs text-slate-500">Join the InfraScan Civil Asset Inspection Team</p>
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2.5">
+          <div className="p-3 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-            <span className="font-medium">{error}</span>
+            <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-start gap-2.5">
+          <div className="p-3 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-start gap-2">
             <CheckCircle className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
-            <span className="font-medium">{success}</span>
+            <span>{success}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 mb-1">
               Full Legal Name
             </label>
             <div className="relative">
-              <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Dr. Sarah Connor, P.E."
-                className="input-field pl-10"
+                className="input-field pl-9 text-xs py-2"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 mb-1">
               Work Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="s.connor@dot.gov"
-                className="input-field pl-10"
+                className="input-field pl-9 text-xs py-2"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 mb-1">
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="password"
                 required
@@ -127,21 +134,21 @@ export const Register: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="input-field pl-10"
+                className="input-field pl-9 text-xs py-2"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-              System Engineering Role
+            <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Civil Engineering Role
             </label>
             <div className="relative">
-              <Shield className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Shield className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <select
                 value={roleId}
                 onChange={(e) => setRoleId(Number(e.target.value))}
-                className="input-field pl-10 bg-white"
+                className="input-field pl-9 bg-white text-xs py-2"
               >
                 {roles.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -155,17 +162,17 @@ export const Register: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-2.5 font-bold text-sm shadow-md flex items-center justify-center gap-2 mt-2"
+            className="w-full btn-primary py-2 font-bold text-xs flex items-center justify-center gap-1.5 mt-1"
           >
             <span>{loading ? 'Creating Account...' : 'Register as Inspector'}</span>
-            {!loading && <ArrowRight className="w-4 h-4" />}
+            {!loading && <ArrowRight className="w-3.5 h-3.5" />}
           </button>
         </form>
 
         <div className="pt-2 border-t border-slate-100 text-center">
           <p className="text-xs text-slate-500">
             Already have an account?{' '}
-            <Link to="/login" className="text-blue-600 font-semibold hover:underline">
+            <Link to="/login" className="text-blue-700 font-semibold hover:underline">
               Sign in to workspace
             </Link>
           </p>

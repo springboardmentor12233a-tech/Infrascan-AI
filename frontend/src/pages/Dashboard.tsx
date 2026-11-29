@@ -7,12 +7,10 @@ import {
   Camera,
   ArrowRight,
   Activity,
-  Sparkles,
   MapPin,
   AlertTriangle,
   Wrench,
   BarChart2,
-  TrendingUp,
   CheckCircle2,
   Clock,
   ShieldCheck,
@@ -22,7 +20,6 @@ import {
   Users,
   HardHat,
   ShieldAlert,
-  Sliders,
   Check,
   FileText
 } from 'lucide-react';
@@ -31,11 +28,11 @@ import { AssetMap } from '../components/AssetMap';
 import { InfrastructureAsset, DashboardAnalytics } from '../types';
 
 const SEVERITY_CONFIG: Record<string, { label: string; barColor: string; textColor: string; bg: string }> = {
-  Critical: { label: 'Critical Risk', barColor: 'bg-rose-500', textColor: 'text-rose-700', bg: 'bg-rose-50' },
-  High: { label: 'High Priority', barColor: 'bg-orange-500', textColor: 'text-orange-700', bg: 'bg-orange-50' },
-  Medium: { label: 'Medium Risk', barColor: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50' },
-  Low: { label: 'Low / Faint', barColor: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50' },
-  None: { label: 'Sound / Healthy', barColor: 'bg-emerald-500', textColor: 'text-emerald-700', bg: 'bg-emerald-50' },
+  Critical: { label: 'Critical (>2mm)', barColor: 'bg-rose-500', textColor: 'text-rose-700', bg: 'bg-rose-50' },
+  High: { label: 'High Priority', barColor: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50' },
+  Medium: { label: 'Medium Risk', barColor: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50' },
+  Low: { label: 'Low / Faint', barColor: 'bg-slate-400', textColor: 'text-slate-700', bg: 'bg-slate-50' },
+  None: { label: 'Sound Surface', barColor: 'bg-emerald-500', textColor: 'text-emerald-700', bg: 'bg-emerald-50' },
 };
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; dot: string }> = {
@@ -51,7 +48,6 @@ export const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Module 17: Role-specific dashboard perspectives
   type DashboardRoleView = 'all' | 'inspector' | 'engineer' | 'manager' | 'admin';
   const initialView: DashboardRoleView = 
     user?.role?.name === 'Infrastructure Inspector' ? 'inspector' :
@@ -91,42 +87,43 @@ export const Dashboard: React.FC = () => {
     : 1;
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
-      {/* ── Welcome & Top Actions Header ─────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>InfraScan AI v3.0 • Civil Structural Assessment</span>
+    <div className="space-y-5 max-w-7xl mx-auto">
+      {/* ── Top Operations Bar ────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-lg border border-slate-200">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-bold text-slate-900 tracking-tight">
+              Structural Operations & Health Telemetry
+            </h2>
+            <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded font-semibold">
+              Live
+            </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Welcome back, {user?.full_name}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Real-time infrastructure health monitoring, crack localization, and autonomous risk scoring.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Logged in as <strong className="text-slate-800">{user?.full_name}</strong> ({user?.role?.name}) — Real-time defect tracking across registered civil assets.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             onClick={handleRefresh}
             disabled={refreshing}
-            className="btn-secondary text-xs py-2 px-3.5"
-            title="Refresh metrics"
+            className="btn-secondary text-xs"
+            title="Refresh telemetry"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>Sync Live Data</span>
+            <span>Sync</span>
           </button>
-          <Link to="/assets" className="btn-primary text-xs py-2 px-4">
-            <Building2 className="w-4 h-4" />
-            <span>Manage Assets</span>
+          <Link to="/assets" className="btn-primary text-xs">
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Asset Inventory</span>
           </Link>
         </div>
       </div>
 
-      {/* ── Module 17: Role-Specific Dashboard Perspective Selector ─────── */}
-      <div className="bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-1">
-        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2.5 hidden sm:inline">
+      {/* ── Segmented Role-Perspective Selector ───────────────────────────── */}
+      <div className="bg-slate-100 p-1 rounded-md border border-slate-200 flex flex-wrap items-center gap-1 text-xs">
+        <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-2 hidden sm:inline">
           Console:
         </span>
         {[
@@ -142,121 +139,119 @@ export const Dashboard: React.FC = () => {
             <button
               key={v.id}
               onClick={() => setActiveView(v.id as DashboardRoleView)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 ${
+              className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors ${
                 isActive
-                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                  ? 'bg-white text-slate-900 font-bold shadow-xs border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900 font-medium'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5 text-slate-500" />
               <span>{v.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* ── 4 Primary KPI Stat Cards ─────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* ── 4 Primary Metric Stat Cards ───────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Card 1: Assets */}
-        <div className="card p-5 border-slate-200/80 flex flex-col justify-between">
+        <div className="card-flat flex flex-col justify-between">
           <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <div>
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
                 Total Assets
+              </span>
+              <p className="text-2xl font-bold font-mono text-slate-900 mt-1">
+                {loading ? '—' : analytics?.total_assets || assets.length}
               </p>
-              <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                {loading ? '...' : analytics?.total_assets || assets.length}
-              </p>
-              <p className="text-[11px] text-slate-500">Bridges, Tunnels, Walls, Dams</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">Bridges, Tunnels, Dams, Walls</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
-              <Building2 className="w-5 h-5" />
+            <div className="p-2 bg-slate-100 rounded text-slate-700">
+              <Building2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>Inventory catalog</span>
-            <Link to="/assets" className="text-blue-600 font-semibold hover:underline flex items-center gap-1">
-              <span>View all</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+            <Link to="/assets" className="text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
+              <span>View list</span>
+              <ChevronRight className="w-3 h-3" />
             </Link>
           </div>
         </div>
 
-        {/* Card 2: Inspections */}
-        <div className="card p-5 border-slate-200/80 flex flex-col justify-between">
+        {/* Card 2: Field Inspections */}
+        <div className="card-flat flex flex-col justify-between">
           <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Inspections
+            <div>
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                Total Inspections
+              </span>
+              <p className="text-2xl font-bold font-mono text-slate-900 mt-1">
+                {loading ? '—' : analytics?.total_inspections || 0}
               </p>
-              <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                {loading ? '...' : analytics?.total_inspections || 0}
-              </p>
-              <p className="text-[11px] text-slate-500">Field evaluations recorded</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">Field assessment sessions</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-100">
-              <ClipboardList className="w-5 h-5" />
+            <div className="p-2 bg-slate-100 rounded text-slate-700">
+              <ClipboardList className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>Audit trail active</span>
-            <span className="font-semibold text-emerald-600 flex items-center gap-1">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Audit trail</span>
+            <span className="text-emerald-700 font-semibold flex items-center gap-1 text-[11px]">
               <CheckCircle2 className="w-3 h-3" />
               <span>Compliant</span>
             </span>
           </div>
         </div>
 
-        {/* Card 3: Images & Crack Detection Rate */}
-        <div className="card p-5 border-slate-200/80 flex flex-col justify-between">
+        {/* Card 3: Defect Rate */}
+        <div className="card-flat flex flex-col justify-between">
           <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Defect Rate
-              </p>
-              <div className="flex items-baseline gap-2">
-                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                  {loading ? '...' : `${analytics?.crack_rate_pct || 0}%`}
+            <div>
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                Defect Detection Rate
+              </span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <p className="text-2xl font-bold font-mono text-slate-900">
+                  {loading ? '—' : `${analytics?.crack_rate_pct || 0}%`}
                 </p>
-                <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
-                  {analytics?.cracked_images || 0} Defective
+                <span className="text-[10px] font-mono font-bold text-rose-700 bg-rose-50 px-1 rounded border border-rose-200">
+                  {analytics?.cracked_images || 0} Fractures
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
-                {analytics?.total_images || 0} total photos analyzed
-              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">{analytics?.total_images || 0} surface photos analyzed</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100">
-              <Camera className="w-5 h-5" />
+            <div className="p-2 bg-slate-100 rounded text-slate-700">
+              <Camera className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>AI Precision</span>
-            <span className="font-semibold text-blue-600">95.14% Precision</span>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-mono">
+            <span>Precision</span>
+            <span className="font-semibold text-slate-800">95.14%</span>
           </div>
         </div>
 
-        {/* Card 4: AI Model Performance */}
-        <div className="card p-5 border-slate-200/80 flex flex-col justify-between bg-slate-900 text-white">
+        {/* Card 4: Model Status */}
+        <div className="card-flat flex flex-col justify-between">
           <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Production AI
+            <div>
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                Active AI Architecture
+              </span>
+              <p className="text-2xl font-bold font-mono text-slate-900 mt-1">
+                94.60%
               </p>
-              <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                94.6%
-              </p>
-              <p className="text-[11px] text-slate-300">MobileNetV3 + TTA (ONNX)</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">MobileNetV3-Small + TTA</p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-slate-800 text-emerald-400 flex items-center justify-center shrink-0 border border-slate-700">
-              <ShieldCheck className="w-5 h-5" />
+            <div className="p-2 bg-slate-100 rounded text-slate-700">
+              <ShieldCheck className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-            <span>Latency: ~48ms</span>
-            <Link to="/model-comparison" className="text-emerald-400 font-semibold hover:underline flex items-center gap-1">
-              <span>Benchmark</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-mono">
+            <span>Latency: 48ms CPU</span>
+            <Link to="/model-comparison" className="text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
+              <span>Registry</span>
+              <ChevronRight className="w-3 h-3" />
             </Link>
           </div>
         </div>
@@ -264,37 +259,33 @@ export const Dashboard: React.FC = () => {
 
       {/* ── Perspective 1: Inspector Specific Panel ───────────────────────── */}
       {activeView === 'inspector' && (
-        <div className="card p-5 border-slate-200/80 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-xl">
-                <HardHat className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">Inspector Field Console</h3>
-                <p className="text-xs text-slate-500">Assigned inspections, field upload pipeline, and real-time image validation</p>
-              </div>
+        <div className="card-flat space-y-3 border-l-4 border-l-blue-600">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <HardHat className="w-4 h-4 text-blue-600" />
+              <h3 className="font-bold text-slate-900 text-xs">Inspector Operations Console</h3>
+              <span className="text-[10px] text-slate-500 font-mono">— Assigned field uploads & validation gate</span>
             </div>
-            <Link to="/assets" className="btn-primary text-xs py-2 px-3 self-start sm:self-auto">
+            <Link to="/assets" className="btn-primary text-xs py-1 px-3">
               <span>+ Select Asset for Inspection</span>
             </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pending Review</span>
-              <p className="text-2xl font-extrabold text-amber-600 mt-0.5">{analytics?.inspection_status?.pending || 0}</p>
-              <span className="text-xs text-slate-500">Awaiting engineer review</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Pending Review</span>
+              <p className="text-xl font-bold font-mono text-amber-600 mt-0.5">{analytics?.inspection_status?.pending || 0}</p>
+              <span className="text-[11px] text-slate-500">Awaiting engineer signoff</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">In Progress</span>
-              <p className="text-2xl font-extrabold text-blue-600 mt-0.5">{analytics?.inspection_status?.in_progress || 0}</p>
-              <span className="text-xs text-slate-500">Field imagery uploaded</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">In Progress</span>
+              <p className="text-xl font-bold font-mono text-blue-600 mt-0.5">{analytics?.inspection_status?.in_progress || 0}</p>
+              <span className="text-[11px] text-slate-500">Field imagery uploaded</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Completed</span>
-              <p className="text-2xl font-extrabold text-emerald-600 mt-0.5">{analytics?.inspection_status?.completed || 0}</p>
-              <span className="text-xs text-slate-500">Signed off with PDF report</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Completed</span>
+              <p className="text-xl font-bold font-mono text-emerald-600 mt-0.5">{analytics?.inspection_status?.completed || 0}</p>
+              <span className="text-[11px] text-slate-500">Signed with PDF dossier</span>
             </div>
           </div>
         </div>
@@ -302,42 +293,38 @@ export const Dashboard: React.FC = () => {
 
       {/* ── Perspective 2: Civil Engineer Panel ───────────────────────────── */}
       {activeView === 'engineer' && (
-        <div className="card p-5 border-slate-200/80 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-amber-50 text-amber-700 border border-amber-100 rounded-xl">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">Civil Engineer Review Console</h3>
-                <p className="text-xs text-slate-500">Damage quantification, crack morphology analysis, and official sign-off</p>
-              </div>
+        <div className="card-flat space-y-3 border-l-4 border-l-amber-500">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-amber-600" />
+              <h3 className="font-bold text-slate-900 text-xs">Civil Engineering Review Console</h3>
+              <span className="text-[10px] text-slate-500 font-mono">— Structural crack quantification & signoff</span>
             </div>
-            <Link to="/maintenance" className="btn-secondary text-xs py-2 px-3 self-start sm:self-auto">
-              <span>View Prioritization Queue</span>
+            <Link to="/maintenance" className="btn-secondary text-xs py-1 px-3">
+              <span>View Priority Queue</span>
             </Link>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Critical Risks</span>
-              <p className="text-2xl font-extrabold text-rose-600 mt-0.5">{analytics?.severity_distribution?.Critical || 0}</p>
-              <span className="text-xs text-slate-500">Urgent review</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Critical (&gt;2.0mm)</span>
+              <p className="text-xl font-bold font-mono text-rose-600 mt-0.5">{analytics?.severity_distribution?.Critical || 0}</p>
+              <span className="text-[11px] text-slate-500">Urgent intervention</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">High Severity</span>
-              <p className="text-2xl font-extrabold text-orange-600 mt-0.5">{analytics?.severity_distribution?.High || 0}</p>
-              <span className="text-xs text-slate-500">Repair &lt;30 days</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">High Severity</span>
+              <p className="text-xl font-bold font-mono text-amber-600 mt-0.5">{analytics?.severity_distribution?.High || 0}</p>
+              <span className="text-[11px] text-slate-500">Repair &lt;30 days</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Medium Severity</span>
-              <p className="text-2xl font-extrabold text-amber-600 mt-0.5">{analytics?.severity_distribution?.Medium || 0}</p>
-              <span className="text-xs text-slate-500">Preventive coating</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Medium Severity</span>
+              <p className="text-xl font-bold font-mono text-blue-600 mt-0.5">{analytics?.severity_distribution?.Medium || 0}</p>
+              <span className="text-[11px] text-slate-500">Preventive seal needed</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sound Concrete</span>
-              <p className="text-2xl font-extrabold text-emerald-600 mt-0.5">{analytics?.severity_distribution?.None || 0}</p>
-              <span className="text-xs text-slate-500">Healthy surfaces</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Sound Concrete</span>
+              <p className="text-xl font-bold font-mono text-emerald-600 mt-0.5">{analytics?.severity_distribution?.None || 0}</p>
+              <span className="text-[11px] text-slate-500">Quiescent surfaces</span>
             </div>
           </div>
         </div>
@@ -345,68 +332,64 @@ export const Dashboard: React.FC = () => {
 
       {/* ── Perspective 3: Administrator Panel ────────────────────────────── */}
       {activeView === 'admin' && (
-        <div className="card p-5 border-slate-200/80 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-purple-50 text-purple-700 border border-purple-100 rounded-xl">
-                <Users className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">Platform Administration Console</h3>
-                <p className="text-xs text-slate-500">System health, RBAC security, active AI model registry & audit trails</p>
-              </div>
+        <div className="card-flat space-y-3 border-l-4 border-l-purple-600">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-purple-600" />
+              <h3 className="font-bold text-slate-900 text-xs">Platform Security & RBAC Console</h3>
+              <span className="text-[10px] text-slate-500 font-mono">— 5-tier access control & model deployment</span>
             </div>
-            <Link to="/admin/users" className="btn-secondary text-xs py-2 px-3 self-start sm:self-auto">
+            <Link to="/admin/users" className="btn-secondary text-xs py-1 px-3">
               <span>Manage User Roles</span>
             </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">System Health</span>
-              <p className="text-base font-bold text-emerald-600 mt-0.5 flex items-center gap-1.5">
-                <Check className="w-4 h-4" />
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Service State</span>
+              <p className="text-sm font-bold text-emerald-700 mt-1 flex items-center gap-1 font-mono">
+                <Check className="w-3.5 h-3.5" />
                 <span>100% Operational</span>
               </p>
-              <span className="text-xs text-slate-500">FastAPI + ONNX Runtime CPU</span>
+              <span className="text-[11px] text-slate-500">FastAPI + ONNX Runtime CPU</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Vision Backbone</span>
-              <p className="text-base font-bold text-slate-900 mt-0.5">MobileNetV3-TTA</p>
-              <span className="text-xs text-slate-500">Version 3.0 Deployed</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Inference Engine</span>
+              <p className="text-sm font-bold text-slate-900 mt-1 font-mono">MobileNetV3-TTA v3.0</p>
+              <span className="text-[11px] text-slate-500">364 KB Edge Footprint</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Security Standard</span>
-              <p className="text-base font-bold text-blue-600 mt-0.5">JWT + PBKDF2</p>
-              <span className="text-xs text-slate-500">5-Tier Role-Based Access</span>
+            <div className="p-3 rounded bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Auth Standard</span>
+              <p className="text-sm font-bold text-blue-700 mt-1 font-mono">JWT Bearer + PBKDF2</p>
+              <span className="text-[11px] text-slate-500">Role-Guarded Endpoints</span>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── Structural Health & Severity Analytics ───────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Severity Breakdown Bar Chart */}
-        <div className="card lg:col-span-2 space-y-5">
-          <div className="flex items-center justify-between">
+      {/* ── Defect Severity Matrix & Lifecycle Status ─────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Severity Distribution */}
+        <div className="card-flat lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-blue-600" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                <Activity className="w-3.5 h-3.5 text-blue-600" />
                 <span>Structural Defect Severity Distribution</span>
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Classification breakdown across all analyzed concrete inspection photographs
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Evaluations across all analyzed civil structure photographs
               </p>
             </div>
-            <Link to="/maintenance" className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">
-              <span>Maintenance Queue</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+            <Link to="/maintenance" className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-0.5">
+              <span>Risk Queue</span>
+              <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
 
-          {/* Stacked Progress Bar */}
-          <div className="space-y-2">
-            <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden flex">
+          {/* Progress Bar */}
+          <div className="space-y-3">
+            <div className="w-full bg-slate-100 rounded h-2 overflow-hidden flex">
               {Object.entries(analytics?.severity_distribution || { None: 1 }).map(([sev, count]) => {
                 const pct = Math.max(0, (count / totalSeverity) * 100);
                 const cfg = SEVERITY_CONFIG[sev] || SEVERITY_CONFIG.None;
@@ -414,7 +397,7 @@ export const Dashboard: React.FC = () => {
                 return (
                   <div
                     key={sev}
-                    className={`h-full ${cfg.barColor} transition-all duration-500 first:rounded-l-full last:rounded-r-full`}
+                    className={`h-full ${cfg.barColor}`}
                     style={{ width: `${pct}%` }}
                     title={`${cfg.label}: ${count} (${pct.toFixed(1)}%)`}
                   />
@@ -422,21 +405,21 @@ export const Dashboard: React.FC = () => {
               })}
             </div>
 
-            {/* Severity Legend */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+            {/* Severity Breakdown Legend */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 font-mono">
               {['Critical', 'High', 'Medium', 'Low', 'None'].map((sev) => {
                 const count = analytics?.severity_distribution?.[sev] || 0;
                 const cfg = SEVERITY_CONFIG[sev];
                 return (
-                  <div key={sev} className={`p-3 rounded-xl border border-slate-100 ${cfg.bg}`}>
+                  <div key={sev} className="p-2.5 rounded bg-slate-50 border border-slate-200">
                     <div className="flex items-center gap-1.5 mb-1">
-                      <span className={`h-2 w-2 rounded-full ${cfg.barColor}`} />
-                      <span className="text-[11px] font-bold text-slate-700">{cfg.label}</span>
+                      <span className={`h-1.5 w-1.5 rounded-full ${cfg.barColor}`} />
+                      <span className="text-[10px] font-bold text-slate-600 uppercase">{cfg.label}</span>
                     </div>
-                    <p className={`text-xl font-extrabold ${cfg.textColor}`}>{count}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      {((count / totalSeverity) * 100).toFixed(0)}% of total
-                    </p>
+                    <p className="text-base font-bold text-slate-900">{count}</p>
+                    <span className="text-[10px] text-slate-400">
+                      {((count / totalSeverity) * 100).toFixed(0)}%
+                    </span>
                   </div>
                 );
               })}
@@ -445,133 +428,130 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Inspection Lifecycle Status Card */}
-        <div className="card space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-indigo-600" />
-              <span>Inspection Status</span>
-            </h2>
-            <span className="text-xs text-slate-400">Current Cycle</span>
-          </div>
+        <div className="card-flat space-y-3 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                <Clock className="w-3.5 h-3.5 text-slate-600" />
+                <span>Inspection Lifecycle</span>
+              </h3>
+              <span className="text-[10px] font-mono text-slate-400">Active Cycle</span>
+            </div>
 
-          <div className="space-y-3 pt-1">
-            {['completed', 'in_progress', 'pending'].map((st) => {
-              const count = analytics?.inspection_status?.[st] || 0;
-              const cfg = STATUS_CONFIG[st] || STATUS_CONFIG.pending;
-              return (
-                <div
-                  key={st}
-                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 hover:border-slate-200 transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className={`h-2.5 w-2.5 rounded-full ${cfg.dot}`} />
-                    <span className="text-xs font-semibold text-slate-800">{cfg.label}</span>
+            <div className="space-y-2 pt-2">
+              {['completed', 'in_progress', 'pending'].map((st) => {
+                const count = analytics?.inspection_status?.[st] || 0;
+                const cfg = STATUS_CONFIG[st] || STATUS_CONFIG.pending;
+                return (
+                  <div
+                    key={st}
+                    className="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-200 text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
+                      <span className="font-semibold text-slate-800">{cfg.label}</span>
+                    </div>
+                    <span className="font-mono font-bold text-slate-900 px-2 py-0.5 rounded bg-white border border-slate-200">
+                      {count}
+                    </span>
                   </div>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold ${cfg.bg} ${cfg.text}`}>
-                    {count}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
-          <div className="pt-2">
-            <Link
-              to="/maintenance"
-              className="w-full btn-secondary text-xs py-2.5 flex items-center justify-center gap-2"
-            >
-              <Wrench className="w-3.5 h-3.5 text-amber-600" />
-              <span>Open Maintenance Prioritization</span>
-            </Link>
-          </div>
+          <Link
+            to="/maintenance"
+            className="btn-secondary w-full text-xs text-center justify-center py-2"
+          >
+            <Wrench className="w-3.5 h-3.5 text-slate-600" />
+            <span>Open Maintenance Work Orders</span>
+          </Link>
         </div>
       </div>
 
       {/* ── Interactive GIS Asset Map ────────────────────────────────────── */}
-      <div className="card space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="card-flat space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-blue-600" />
-              <span>Geospatial Infrastructure Asset Overview</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Live GIS coordinates with automated structural damage status indicators
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+              <MapPin className="w-3.5 h-3.5 text-blue-600" />
+              <span>Geospatial Infrastructure Fleet Overview</span>
+            </h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Interactive Leaflet GIS map with benchmark GPS coordinates and damage status pins
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-              <span>Active Assets ({assets.length})</span>
-            </span>
-          </div>
+          <span className="text-[11px] font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+            {assets.length} Assets Mapped
+          </span>
         </div>
 
-        <div className="rounded-xl overflow-hidden border border-slate-200/90 shadow-inner">
-          <AssetMap assets={assets} height="420px" />
+        <div className="rounded-lg overflow-hidden border border-slate-200">
+          <AssetMap assets={assets} height="360px" />
         </div>
       </div>
 
       {/* ── Recent Inspections Table ─────────────────────────────────────── */}
-      <div className="card space-y-4 overflow-hidden">
-        <div className="flex items-center justify-between">
+      <div className="card-flat space-y-3 overflow-hidden">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-blue-600" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+              <ClipboardList className="w-3.5 h-3.5 text-blue-600" />
               <span>Recent Site Inspections & Assessments</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">Latest civil asset physical evaluations logged in system</p>
+            </h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">Physical evaluation sessions logged across inventory</p>
           </div>
-          <Link to="/assets" className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">
-            <span>View all inspections</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+          <Link to="/assets" className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-0.5">
+            <span>All inspections</span>
+            <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
 
         {analytics?.recent_inspections && analytics.recent_inspections.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+            <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="py-3 px-4">Inspection Date</th>
-                  <th className="py-3 px-4">Asset Name</th>
-                  <th className="py-3 px-4">Assigned Inspector</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                  <th className="py-2.5 px-3">Date</th>
+                  <th className="py-2.5 px-3">Asset</th>
+                  <th className="py-2.5 px-3">Inspector</th>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-slate-100">
                 {analytics.recent_inspections.map((insp) => {
                   const statusCfg = STATUS_CONFIG[insp.status] || STATUS_CONFIG.pending;
                   return (
-                    <tr key={insp.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-medium text-slate-600">
+                    <tr key={insp.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2.5 px-3 font-mono text-slate-600">
                         {insp.inspection_date || 'N/A'}
                       </td>
-                      <td className="py-3.5 px-4 font-semibold text-slate-900">
+                      <td className="py-2.5 px-3 font-bold text-slate-900">
                         <Link
                           to={`/inspections/${insp.id}`}
-                          className="hover:text-blue-600 transition-colors flex items-center gap-1.5"
+                          className="hover:text-blue-600 transition-colors flex items-center gap-1"
                         >
                           <span>{insp.asset_name}</span>
                           <ExternalLink className="w-3 h-3 text-slate-400" />
                         </Link>
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600 font-medium">
+                      <td className="py-2.5 px-3 text-slate-600">
                         {insp.inspector_name}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold text-[11px] ${statusCfg.bg} ${statusCfg.text}`}>
+                      <td className="py-2.5 px-3">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${statusCfg.bg} ${statusCfg.text} border border-slate-200`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${statusCfg.dot}`} />
                           <span>{statusCfg.label}</span>
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-2.5 px-3 text-right">
                         <Link
                           to={`/inspections/${insp.id}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                          className="btn-secondary text-[11px] py-1 px-2.5"
                         >
-                          <span>Open View</span>
+                          <span>Open</span>
                           <ArrowRight className="w-3 h-3" />
                         </Link>
                       </td>
@@ -582,9 +562,8 @@ export const Dashboard: React.FC = () => {
             </table>
           </div>
         ) : (
-          <div className="py-12 text-center text-slate-400 text-xs">
-            <ClipboardList className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-            <p>No recent inspection records found.</p>
+          <div className="py-8 text-center text-slate-400 text-xs font-mono">
+            No inspection sessions recorded yet.
           </div>
         )}
       </div>

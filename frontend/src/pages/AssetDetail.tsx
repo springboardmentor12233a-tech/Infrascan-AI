@@ -138,27 +138,28 @@ export const AssetDetail: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Top Header Card */}
-      <div className="card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-slate-200/80">
+    <div className="space-y-4 max-w-7xl mx-auto">
+      {/* Top Header Bar */}
+      <div className="bg-white p-4 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link 
             to="/assets" 
-            className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors shadow-xs"
+            className="p-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors"
             title="Return to Asset Inventory"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-md">
+              <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.2 rounded">
                 {asset.asset_code}
               </span>
-              <span className="text-xs px-2.5 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="text-[11px] font-mono px-2 py-0.2 rounded font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                 {asset.type}
               </span>
+              <span className="text-[10px] text-slate-400 font-mono">ID #{asset.id}</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mt-1">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight mt-0.5">
               {asset.name}
             </h1>
           </div>
@@ -167,57 +168,57 @@ export const AssetDetail: React.FC = () => {
         {canCreateInspection && (
           <button
             onClick={() => setShowModal(true)}
-            className="btn-primary flex items-center gap-2 text-xs py-2 px-4 shadow-sm"
+            className="btn-primary text-xs py-1.5 px-3 flex items-center gap-1.5 self-start sm:self-auto"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             <span>Schedule Site Inspection</span>
           </button>
         )}
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
+        <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Asset Specifications & Map Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Specifications */}
-        <div className="card p-6 lg:col-span-2 space-y-5 border-slate-200/80">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-blue-600" />
+        <div className="card-flat lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-blue-600" />
               <span>Engineering Specifications</span>
             </h2>
-            <span className="text-xs text-slate-400 font-mono">ID #{asset.id}</span>
+            <span className="text-[11px] font-mono text-slate-400">Spec Sheet</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Structure Type</p>
-              <p className="font-bold text-slate-900 mt-1 text-sm">{asset.type}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="p-2.5 rounded bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-semibold">Structure Type</p>
+              <p className="font-bold text-slate-900 mt-0.5 text-xs">{asset.type}</p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Construction Year</p>
-              <p className="font-bold text-slate-900 mt-1 text-sm">{asset.construction_year || 'Not specified'}</p>
+            <div className="p-2.5 rounded bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-semibold">Construction Year</p>
+              <p className="font-bold text-slate-900 mt-0.5 text-xs font-mono">{asset.construction_year || 'Not specified'}</p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Material Composition</p>
-              <p className="font-bold text-slate-900 mt-1 text-sm">{asset.material_type || 'Reinforced Concrete'}</p>
+            <div className="p-2.5 rounded bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-semibold">Material Composition</p>
+              <p className="font-bold text-slate-900 mt-0.5 text-xs">{asset.material_type || 'Reinforced Concrete'}</p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Inspection Frequency</p>
-              <p className="font-bold text-slate-900 mt-1 text-sm">{asset.inspection_frequency_days} Days</p>
+            <div className="p-2.5 rounded bg-slate-50 border border-slate-200">
+              <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-semibold">Inspection Cycle</p>
+              <p className="font-bold text-slate-900 mt-0.5 text-xs font-mono">{asset.inspection_frequency_days} Days</p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 sm:col-span-2">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Responsible Department</p>
-              <p className="font-bold text-slate-900 mt-1 text-sm">{asset.responsible_department || 'Department of Transportation & Infrastructure'}</p>
+            <div className="p-2.5 rounded bg-slate-50 border border-slate-200 sm:col-span-2">
+              <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-semibold">Responsible Department</p>
+              <p className="font-bold text-slate-900 mt-0.5 text-xs">{asset.responsible_department || 'Department of Transportation & Infrastructure'}</p>
             </div>
             <div className="sm:col-span-2">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mb-1.5">Maintenance History & Field Notes</p>
-              <p className="text-slate-700 whitespace-pre-wrap text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 leading-relaxed font-sans">
+              <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-semibold mb-1">Maintenance History & Field Notes</p>
+              <p className="text-slate-700 text-xs bg-slate-50 p-2.5 rounded border border-slate-200 leading-relaxed font-sans">
                 {asset.maintenance_history || 'No prior structural rehabilitation or maintenance logged for this asset.'}
               </p>
             </div>
@@ -225,40 +226,37 @@ export const AssetDetail: React.FC = () => {
         </div>
 
         {/* Geographic Coordinates & GIS Map Card */}
-        <div className="card p-6 space-y-4 flex flex-col justify-between border-slate-200/80">
+        <div className="card-flat space-y-3 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-blue-600" />
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-blue-600" />
                 <span>Geographic Location</span>
               </h2>
             </div>
             
-            <div className="space-y-3 mt-4 text-xs">
-              <div className="flex items-start gap-2 text-slate-700">
-                <MapPin className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                <span className="font-medium">{asset.location_text || 'Standard GPS benchmark coordinates'}</span>
-              </div>
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs font-mono space-y-1">
+            <div className="space-y-2 mt-2 text-xs">
+              <p className="font-medium text-slate-800">{asset.location_text || 'Standard GPS benchmark coordinates'}</p>
+              <div className="bg-slate-50 p-2.5 rounded border border-slate-200 text-xs font-mono space-y-0.5">
                 <p className="flex justify-between">
                   <span className="text-slate-500">Latitude:</span>
-                  <strong className="text-slate-800">{asset.latitude ?? 'N/A'}</strong>
+                  <strong className="text-slate-900">{asset.latitude ?? 'N/A'}</strong>
                 </p>
                 <p className="flex justify-between">
                   <span className="text-slate-500">Longitude:</span>
-                  <strong className="text-slate-800">{asset.longitude ?? 'N/A'}</strong>
+                  <strong className="text-slate-900">{asset.longitude ?? 'N/A'}</strong>
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 shadow-xs">
+          <div className="overflow-hidden rounded border border-slate-200">
             {asset.latitude && asset.longitude ? (
-              <AssetMap assets={[asset]} height="200px" selectedAssetId={asset.id} />
+              <AssetMap assets={[asset]} height="180px" selectedAssetId={asset.id} />
             ) : (
-              <div className="p-6 bg-slate-50 text-center text-xs text-slate-400">
-                <MapPin className="w-6 h-6 mx-auto text-slate-300 mb-1" />
-                <p>Coordinates not available for GIS map rendering</p>
+              <div className="p-4 bg-slate-50 text-center text-xs text-slate-400 font-mono">
+                <MapPin className="w-5 h-5 mx-auto text-slate-300 mb-1" />
+                <p>GPS benchmark coordinates not configured</p>
               </div>
             )}
           </div>
@@ -267,18 +265,18 @@ export const AssetDetail: React.FC = () => {
 
       {/* Tabs Switcher: Inspections vs Damage Progression */}
       <div className="border-b border-slate-200">
-        <div className="flex gap-6">
+        <div className="flex gap-4">
           <button
             onClick={() => setActiveTab('inspections')}
-            className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
+            className={`pb-2.5 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-colors ${
               activeTab === 'inspections'
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-blue-600 text-blue-700'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
             }`}
           >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>Inspection History</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            <span>Inspection Log</span>
+            <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
               {inspections.length}
             </span>
           </button>
@@ -288,16 +286,16 @@ export const AssetDetail: React.FC = () => {
               setActiveTab('progression');
               if (!progressionData) fetchProgression();
             }}
-            className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
+            className={`pb-2.5 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition-colors ${
               activeTab === 'progression'
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-blue-600 text-blue-700'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
             }`}
           >
-            <TrendingUp className="w-4 h-4" />
-            <span>Damage Progression & Tracking</span>
+            <TrendingUp className="w-3.5 h-3.5" />
+            <span>Damage Progression (Time-Series)</span>
             {progressionData && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 font-semibold border border-purple-200">
+              <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold">
                 {progressionData.timeline.length} Milestones
               </span>
             )}
@@ -307,47 +305,47 @@ export const AssetDetail: React.FC = () => {
 
       {/* Tab Content: Inspection History */}
       {activeTab === 'inspections' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <ClipboardCheck className="w-5 h-5 text-blue-600" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <ClipboardCheck className="w-4 h-4 text-blue-600" />
                 <span>Inspection Records & Field Evaluations</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Review completed and ongoing AI damage evaluations for this asset.
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Logged structural inspection sessions and associated AI damage diagnostic runs.
               </p>
             </div>
           </div>
 
           {inspections.length === 0 ? (
-            <div className="card p-10 text-center text-slate-400 border-slate-200/80">
-              <ClipboardCheck className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-              <h4 className="text-sm font-bold text-slate-700">No inspections logged yet</h4>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                Schedule the first structural site inspection to begin uploading imagery and defect diagnostics.
+            <div className="card-flat p-8 text-center text-slate-400">
+              <ClipboardCheck className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+              <h4 className="text-xs font-bold text-slate-700">No inspections logged yet</h4>
+              <p className="text-[11px] text-slate-400 mt-1 max-w-sm mx-auto">
+                Schedule a site inspection session to begin uploading structural imagery and defect diagnostics.
               </p>
               {canCreateInspection && (
                 <button 
                   onClick={() => setShowModal(true)} 
-                  className="btn-primary mt-4 text-xs py-1.5 px-3"
+                  className="btn-primary mt-3 text-xs py-1.5 px-3"
                 >
                   Schedule Inspection
                 </button>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {inspections.map((insp) => (
-                <div key={insp.id} className="card p-5 hover:shadow-md transition-all border-slate-200/80 flex flex-col justify-between bg-white">
-                  <div className="space-y-3">
+                <div key={insp.id} className="card-flat p-4 flex flex-col justify-between hover:border-slate-300 transition-colors">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                      <span className="text-xs font-mono font-medium text-slate-600 flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
                         {insp.inspection_date}
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border ${
                           insp.status === 'completed'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : insp.status === 'in_progress'
@@ -359,24 +357,26 @@ export const AssetDetail: React.FC = () => {
                       </span>
                     </div>
 
-                    <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <UserIcon className="w-3.5 h-3.5 text-slate-400" />
-                      Inspector: {insp.inspector?.full_name || 'Assigned Staff'}
-                    </p>
+                    <div className="flex items-center justify-between text-xs">
+                      <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        <UserIcon className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{insp.inspector?.full_name || 'Assigned Staff'}</span>
+                      </p>
+                      <span className="text-[10px] font-mono text-slate-400">ID #{insp.id}</span>
+                    </div>
 
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                      {insp.notes || 'No field notes logged for this session.'}
+                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed bg-slate-50 p-2.5 rounded border border-slate-200 font-sans">
+                      {insp.notes || 'No specific field instructions logged for this session.'}
                     </p>
                   </div>
 
-                  <div className="pt-3.5 mt-3.5 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-slate-400">Session #{insp.id}</span>
+                  <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-end">
                     <Link
                       to={`/inspections/${insp.id}`}
-                      className="btn-primary text-xs flex items-center gap-1.5 py-1.5 px-3"
+                      className="btn-secondary text-xs flex items-center gap-1.5 py-1 px-2.5"
                     >
-                      <span>View Inspection Workspace</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <span>Open Workspace</span>
+                      <ExternalLink className="w-3 h-3 text-slate-400" />
                     </Link>
                   </div>
                 </div>
@@ -388,75 +388,75 @@ export const AssetDetail: React.FC = () => {
 
       {/* Tab Content: Damage Progression Timeline */}
       {activeTab === 'progression' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-purple-600" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <TrendingUp className="w-4 h-4 text-blue-600" />
                 <span>Damage Progression & Degradation Analytics</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Module 15: Automated time-series analysis comparing crack length, aperture expansion, and defect emergence across inspections.
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Automated multi-session time-series tracking of fracture length, aperture expansion, and defect density.
               </p>
             </div>
             <button
               onClick={fetchProgression}
               disabled={progressionLoading}
-              className="btn-secondary text-xs py-1.5 px-3 self-start sm:self-auto flex items-center gap-1.5"
+              className="btn-secondary text-xs py-1 px-2.5 self-start sm:self-auto flex items-center gap-1.5"
             >
-              <Activity className="w-3.5 h-3.5" />
-              <span>{progressionLoading ? 'Refreshing...' : 'Refresh Timeline'}</span>
+              <Activity className="w-3.5 h-3.5 text-slate-500" />
+              <span>{progressionLoading ? 'Analyzing...' : 'Recalculate Progression'}</span>
             </button>
           </div>
 
           {progressionLoading ? (
-            <div className="py-16 text-center text-slate-400">
-              <div className="w-8 h-8 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-              <p className="text-xs">Computing time-series crack growth metrics...</p>
+            <div className="py-12 text-center text-slate-400">
+              <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+              <p className="text-xs font-mono">Computing time-series crack growth metrics...</p>
             </div>
           ) : !progressionData || progressionData.timeline.length === 0 ? (
-            <div className="card p-10 text-center text-slate-400 border-slate-200/80">
-              <Activity className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-              <h4 className="text-sm font-bold text-slate-700">No Progression Data Available</h4>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+            <div className="card-flat p-8 text-center text-slate-400">
+              <Activity className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+              <h4 className="text-xs font-bold text-slate-700">No Progression Data Available</h4>
+              <p className="text-[11px] text-slate-400 mt-1 max-w-sm mx-auto">
                 At least one completed inspection with analyzed imagery is required to track structural damage progression over time.
               </p>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* Summary KPIs */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="card p-4 border-slate-200/80 bg-white">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Inspections</p>
-                  <p className="text-2xl font-black text-slate-900 mt-1">{progressionData.timeline.length}</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Historical data points</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="card-flat p-3 bg-white">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">Total Sessions</p>
+                  <p className="text-xl font-bold font-mono text-slate-900 mt-0.5">{progressionData.timeline.length}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Historical data points</p>
                 </div>
 
-                <div className="card p-4 border-slate-200/80 bg-white">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Latest Crack Length</p>
-                  <p className="text-2xl font-black text-slate-900 mt-1">
+                <div className="card-flat p-3 bg-white">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">Latest Crack Length</p>
+                  <p className="text-xl font-bold font-mono text-slate-900 mt-0.5">
                     {progressionData.timeline[progressionData.timeline.length - 1].total_crack_length_mm > 0
                       ? `${progressionData.timeline[progressionData.timeline.length - 1].total_crack_length_mm.toFixed(1)} mm`
                       : `${progressionData.timeline[progressionData.timeline.length - 1].total_crack_length_px.toFixed(0)} px`}
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Latest inspected state</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Latest inspected state</p>
                 </div>
 
-                <div className="card p-4 border-slate-200/80 bg-white">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Peak Crack Width</p>
-                  <p className="text-2xl font-black text-slate-900 mt-1">
+                <div className="card-flat p-3 bg-white">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">Peak Aperture Width</p>
+                  <p className="text-xl font-bold font-mono text-slate-900 mt-0.5">
                     {progressionData.timeline[progressionData.timeline.length - 1].max_crack_width_mm > 0
                       ? `${progressionData.timeline[progressionData.timeline.length - 1].max_crack_width_mm.toFixed(2)} mm`
                       : `${progressionData.timeline[progressionData.timeline.length - 1].max_crack_width_px.toFixed(1)} px`}
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Critical aperture size</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Critical aperture size</p>
                 </div>
 
-                <div className="card p-4 border-slate-200/80 bg-white">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Current Health Trend</p>
-                  <p className="text-sm font-black mt-2">
+                <div className="card-flat p-3 bg-white">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">Condition Trend</p>
+                  <p className="mt-1">
                     <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold inline-block border ${
+                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold inline-block border ${
                         progressionData.timeline[progressionData.timeline.length - 1].progression_status === 'Accelerated Deterioration'
                           ? 'bg-rose-50 text-rose-700 border-rose-200'
                           : progressionData.timeline[progressionData.timeline.length - 1].progression_status === 'Active Progression'
@@ -473,12 +473,12 @@ export const AssetDetail: React.FC = () => {
               </div>
 
               {/* Chronological Timeline Cards */}
-              <div className="space-y-4">
-                <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+              <div className="space-y-3">
+                <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">
                   Chronological Degradation Milestones
                 </h3>
 
-                <div className="relative border-l-2 border-slate-200 ml-4 pl-6 space-y-6">
+                <div className="relative border-l border-slate-200 ml-3 pl-5 space-y-4">
                   {progressionData.timeline.map((point, index) => {
                     const isAccelerating = point.progression_status === 'Accelerated Deterioration';
                     const isProgressing = point.progression_status === 'Active Progression';
@@ -486,35 +486,31 @@ export const AssetDetail: React.FC = () => {
 
                     return (
                       <div key={point.inspection_id} className="relative">
-                        {/* Timeline node icon */}
+                        {/* Timeline node dot */}
                         <div
-                          className={`absolute -left-[35px] top-1.5 w-6 h-6 rounded-full border-2 flex items-center justify-center bg-white shadow-xs ${
+                          className={`absolute -left-[27px] top-2 w-3.5 h-3.5 rounded-full border-2 bg-white ${
                             isAccelerating
-                              ? 'border-rose-500 text-rose-600'
+                              ? 'border-rose-500 bg-rose-50'
                               : isProgressing
-                              ? 'border-amber-500 text-amber-600'
+                              ? 'border-amber-500 bg-amber-50'
                               : isRepaired
-                              ? 'border-blue-500 text-blue-600'
-                              : 'border-emerald-500 text-emerald-600'
+                              ? 'border-blue-500 bg-blue-50'
+                              : 'border-emerald-500 bg-emerald-50'
                           }`}
-                        >
-                          <div className={`w-2 h-2 rounded-full ${
-                            isAccelerating ? 'bg-rose-500' : isProgressing ? 'bg-amber-500' : isRepaired ? 'bg-blue-500' : 'bg-emerald-500'
-                          }`} />
-                        </div>
+                        />
 
                         {/* Card */}
-                        <div className="card p-5 border-slate-200/80 bg-white space-y-3">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div className="card-flat p-4 space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-sm text-slate-900">
+                                <span className="font-bold text-xs text-slate-900 font-mono">
                                   Inspection #{point.inspection_id}
                                 </span>
-                                <span className="text-xs text-slate-500">
+                                <span className="text-[11px] text-slate-500 font-mono">
                                   ({point.inspection_date || 'Undated'})
                                 </span>
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                <span className="text-[10px] font-medium px-2 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
                                   {point.inspector_name}
                                 </span>
                               </div>
@@ -523,7 +519,7 @@ export const AssetDetail: React.FC = () => {
                             <div className="flex items-center gap-2">
                               {index > 0 && point.growth_rate_pct !== 0 && (
                                 <span
-                                  className={`text-xs font-mono font-bold px-2 py-0.5 rounded flex items-center gap-0.5 border ${
+                                  className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded flex items-center gap-0.5 border ${
                                     point.growth_rate_pct > 0
                                       ? 'bg-rose-50 text-rose-700 border-rose-200'
                                       : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -533,7 +529,7 @@ export const AssetDetail: React.FC = () => {
                                 </span>
                               )}
                               <span
-                                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                                className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border ${
                                   isAccelerating
                                     ? 'bg-rose-50 text-rose-700 border-rose-200'
                                     : isProgressing
@@ -549,35 +545,35 @@ export const AssetDetail: React.FC = () => {
                           </div>
 
                           {/* Metric stats row */}
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                              <span className="text-slate-400 block text-[10px] font-bold uppercase">Crack Images</span>
-                              <span className="font-bold text-slate-800 text-sm">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
+                            <div className="p-2 rounded bg-slate-50 border border-slate-200">
+                              <span className="text-slate-400 block text-[9px] uppercase font-bold">Defect Images</span>
+                              <span className="font-bold text-slate-800 text-xs mt-0.5 block">
                                 {point.cracked_images} / {point.total_images}
                               </span>
                             </div>
 
-                            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                              <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Crack Length</span>
-                              <span className="font-bold text-slate-800 text-sm">
+                            <div className="p-2 rounded bg-slate-50 border border-slate-200">
+                              <span className="text-slate-400 block text-[9px] uppercase font-bold">Total Crack Length</span>
+                              <span className="font-bold text-slate-800 text-xs mt-0.5 block">
                                 {point.total_crack_length_mm > 0
                                   ? `${point.total_crack_length_mm.toFixed(1)} mm`
                                   : `${point.total_crack_length_px.toFixed(0)} px`}
                               </span>
                             </div>
 
-                            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                              <span className="text-slate-400 block text-[10px] font-bold uppercase">Max Width Aperture</span>
-                              <span className="font-bold text-slate-800 text-sm">
+                            <div className="p-2 rounded bg-slate-50 border border-slate-200">
+                              <span className="text-slate-400 block text-[9px] uppercase font-bold">Max Aperture</span>
+                              <span className="font-bold text-slate-800 text-xs mt-0.5 block">
                                 {point.max_crack_width_mm > 0
                                   ? `${point.max_crack_width_mm.toFixed(2)} mm`
                                   : `${point.max_crack_width_px.toFixed(1)} px`}
                               </span>
                             </div>
 
-                            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                              <span className="text-slate-400 block text-[10px] font-bold uppercase">Surface Crack Density</span>
-                              <span className="font-bold text-slate-800 text-sm">
+                            <div className="p-2 rounded bg-slate-50 border border-slate-200">
+                              <span className="text-slate-400 block text-[9px] uppercase font-bold">Crack Density</span>
+                              <span className="font-bold text-slate-800 text-xs mt-0.5 block">
                                 {point.mean_crack_density_pct.toFixed(2)}%
                               </span>
                             </div>
@@ -585,12 +581,12 @@ export const AssetDetail: React.FC = () => {
 
                           {/* Damage categories detected */}
                           {point.detected_damage_categories && point.detected_damage_categories.length > 0 && (
-                            <div className="pt-2 flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-bold uppercase text-slate-400 mr-1">Observed Defects:</span>
+                            <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-mono uppercase text-slate-400 mr-1 font-semibold">Defects:</span>
                               {point.detected_damage_categories.map((cat, i) => (
                                 <span
                                   key={i}
-                                  className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200"
+                                  className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200"
                                 >
                                   {cat}
                                 </span>
@@ -598,12 +594,12 @@ export const AssetDetail: React.FC = () => {
                             </div>
                           )}
 
-                          <div className="pt-2 flex justify-end">
+                          <div className="pt-1 flex justify-end">
                             <Link
                               to={`/inspections/${point.inspection_id}`}
-                              className="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1"
+                              className="btn-ghost text-xs text-blue-700 hover:text-blue-800 font-semibold flex items-center gap-1 py-0.5 px-2"
                             >
-                              <span>Open Inspection #{point.inspection_id}</span>
+                              <span>Open Session #{point.inspection_id}</span>
                               <ExternalLink className="w-3 h-3" />
                             </Link>
                           </div>
@@ -620,37 +616,37 @@ export const AssetDetail: React.FC = () => {
 
       {/* Schedule Inspection Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border border-slate-200">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-card max-w-lg w-full p-5 space-y-4 border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Schedule Site Inspection</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Assign an inspector and target date for {asset.name}</p>
+                <h3 className="text-sm font-bold text-slate-900">Schedule Site Inspection</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">Assign an inspector and target date for {asset.name}</p>
               </div>
               <button 
                 onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateInspection} className="space-y-4">
+            <form onSubmit={handleCreateInspection} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-700 mb-1.5">
-                  Inspection Target Date
+                <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
+                  Target Inspection Date
                 </label>
                 <input
                   type="date"
                   required
                   value={inspDate}
                   onChange={(e) => setInspDate(e.target.value)}
-                  className="input-field text-xs"
+                  className="input-field text-xs py-1.5"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-700 mb-1.5">
+                <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
                   Assigned Structural Inspector
                 </label>
                 {user?.role?.name === 'Infrastructure Inspector' ? (
@@ -658,13 +654,13 @@ export const AssetDetail: React.FC = () => {
                     type="text"
                     disabled
                     value={`${user.full_name} (Logged In)`}
-                    className="input-field bg-slate-100 text-slate-600 text-xs"
+                    className="input-field bg-slate-100 text-slate-600 text-xs py-1.5"
                   />
                 ) : (
                   <select
                     value={inspectorId}
                     onChange={(e) => setInspectorId(Number(e.target.value))}
-                    className="input-field bg-white text-xs"
+                    className="input-field bg-white text-xs py-1.5"
                   >
                     {inspectors.map((ins) => (
                       <option key={ins.id} value={ins.id}>
@@ -676,32 +672,32 @@ export const AssetDetail: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-700 mb-1.5">
-                  Field Scope & Instructions
+                <label className="block text-[11px] font-bold uppercase text-slate-700 mb-1">
+                  Field Scope & Diagnostic Instructions
                 </label>
                 <textarea
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Focus areas: Abutment 2 spalling, pier water line scour, deck joints..."
-                  className="input-field text-xs"
+                  className="input-field text-xs py-1.5"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="btn-secondary text-xs py-2 px-3.5"
+                  className="btn-secondary text-xs py-1.5 px-3"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-primary text-xs py-2 px-4"
+                  className="btn-primary text-xs py-1.5 px-3.5"
                 >
-                  {submitting ? 'Scheduling...' : 'Create Inspection'}
+                  {submitting ? 'Scheduling...' : 'Confirm Schedule'}
                 </button>
               </div>
             </form>
