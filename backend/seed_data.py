@@ -92,35 +92,7 @@ def seed_all():
     try:
         # 1. Seed Roles
         seed_roles(db)
-
-        # 2. Seed Users
-        print("Seeding sample users...")
-        for u_data in SAMPLE_USERS:
-            existing = db.query(User).filter(User.email == u_data["email"]).first()
-            if not existing:
-                role = db.query(Role).filter(Role.name == u_data["role_name"]).first()
-                if role:
-                    user = User(
-                        email=u_data["email"],
-                        full_name=u_data["full_name"],
-                        password_hash=hash_password(u_data["password"]),
-                        role_id=role.id,
-                        is_active=True
-                    )
-                    db.add(user)
-                    print(f"  + User created: {u_data['email']} ({u_data['role_name']})")
-        db.commit()
-
-        # 3. Seed Assets
-        print("Seeding sample infrastructure assets...")
-        for a_data in SAMPLE_ASSETS:
-            existing = db.query(InfrastructureAsset).filter(InfrastructureAsset.asset_code == a_data["asset_code"]).first()
-            if not existing:
-                asset = InfrastructureAsset(**a_data)
-                db.add(asset)
-                print(f"  + Asset created: {a_data['asset_code']} - {a_data['name']}")
-        db.commit()
-        print("Seed completed successfully!")
+        print("Roles verified.")
     finally:
         db.close()
 
