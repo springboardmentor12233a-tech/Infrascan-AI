@@ -18,7 +18,6 @@ import {
   RefreshCw,
   ExternalLink,
   Users,
-  HardHat,
   ShieldAlert,
   Check,
   FileText
@@ -91,14 +90,9 @@ export const Dashboard: React.FC = () => {
       {/* ── Top Operations Bar ────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-              Structural Operations & Health Telemetry
-            </h2>
-            <span className="text-xs font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">
-              Live
-            </span>
-          </div>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            Structural Operations & Health Telemetry
+          </h2>
           <p className="text-sm text-slate-600 mt-1">
             Logged in as <strong className="text-slate-800">{user?.full_name}</strong> ({user?.role?.name}) — Real-time defect tracking across registered civil assets.
           </p>
@@ -122,13 +116,10 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* ── Segmented Role-Perspective Selector ───────────────────────────── */}
-      <div className="bg-slate-100 p-1 rounded-md border border-slate-200 flex flex-wrap items-center gap-1 text-xs">
-        <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-2 hidden sm:inline">
-          Console:
-        </span>
+      <div className="bg-slate-100 p-1 rounded-lg border border-slate-200 flex flex-wrap items-center gap-1 text-xs">
         {[
           { id: 'all', label: 'Executive Overview', icon: Activity },
-          { id: 'inspector', label: 'Field Inspector', icon: HardHat },
+          { id: 'inspector', label: 'Field Inspector', icon: Camera },
           { id: 'engineer', label: 'Civil Engineer', icon: ShieldCheck },
           { id: 'manager', label: 'Asset Manager', icon: Building2 },
           { id: 'admin', label: 'Administrator', icon: Users },
@@ -262,7 +253,7 @@ export const Dashboard: React.FC = () => {
         <div className="card-flat space-y-3 border-l-4 border-l-blue-600">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <HardHat className="w-4 h-4 text-blue-600" />
+              <Camera className="w-4 h-4 text-blue-600" />
               <h3 className="font-bold text-slate-900 text-xs">Inspector Operations Console</h3>
               <span className="text-[10px] text-slate-500 font-mono">— Assigned field uploads & validation gate</span>
             </div>

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  HardHat, 
   ArrowRight, 
   CheckCircle2, 
   ShieldCheck, 
@@ -24,6 +23,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Logo } from '../components/Logo';
 
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
@@ -35,15 +35,7 @@ export const LandingPage: React.FC = () => {
       <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-xs">
-              <HardHat className="w-4 h-4" />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-sm tracking-tight text-white">InfraScan</span>
-              <span className="text-[10px] font-mono text-slate-400 border border-slate-800 px-1.5 py-0.2 rounded bg-slate-900">
-                v3.0 Enterprise
-              </span>
-            </div>
+            <Logo size="sm" showText={true} textClassName="text-white font-bold text-base" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-400">
@@ -405,9 +397,9 @@ export const LandingPage: React.FC = () => {
       {/* ── Minimalist Clean Footer ─────────────────────────────────────────── */}
       <footer className="py-8 bg-slate-950 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-slate-400">
-            <HardHat className="w-4 h-4 text-blue-500" />
-            <span className="font-bold text-white">InfraScan AI</span>
+          <div className="flex items-center gap-2.5 text-slate-400">
+            <Logo size="sm" showText={false} />
+            <span className="font-bold text-white">InfraScan</span>
             <span>•</span>
             <span>Civil Infrastructure Health & Damage Assessment</span>
           </div>

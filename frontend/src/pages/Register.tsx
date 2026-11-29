@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../api/client';
-import { HardHat, Lock, Mail, User as UserIcon, Shield, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react';
+import { Lock, Mail, User as UserIcon, Shield, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react';
 import { Role } from '../types';
+import { Logo } from '../components/Logo';
 
 export const Register: React.FC = () => {
   const [fullName, setFullName] = useState('');
@@ -53,23 +54,16 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden font-sans">
-      {/* Background Subtle Hairline Grid Pattern */}
-      <div 
-        className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: 'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)',
-          backgroundSize: '32px 32px'
-        }}
-      />
-
-      <div className="max-w-lg w-full bg-white rounded-2xl shadow-xl p-8 sm:p-10 border border-slate-200/90 relative z-10 space-y-6 animate-in fade-in zoom-in-95 duration-150">
-        <div className="text-center space-y-2">
-          <div className="h-13 w-13 bg-slate-900 rounded-xl flex items-center justify-center text-white mx-auto mb-3 border border-slate-800 shadow-md">
-            <HardHat className="w-7 h-7 text-blue-400" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Create Inspector Account</h1>
-          <p className="text-sm sm:text-base text-slate-600">Join the InfraScan Civil Asset Inspection Team</p>
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center px-4 py-12 font-sans">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200/90 p-8 sm:p-9 space-y-6">
+        <div className="text-center">
+          <Logo size="lg" className="mx-auto" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-3.5">
+            Create Inspector Account
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Join the InfraScan inspection team
+          </p>
         </div>
 
         {error && (
@@ -88,7 +82,7 @@ export const Register: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Full Legal Name
             </label>
             <div className="relative">
@@ -105,7 +99,7 @@ export const Register: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Work Email Address
             </label>
             <div className="relative">
@@ -122,7 +116,7 @@ export const Register: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -140,7 +134,7 @@ export const Register: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Civil Engineering Role
             </label>
             <div className="relative">
@@ -162,9 +156,9 @@ export const Register: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3 font-semibold text-sm sm:text-base flex items-center justify-center gap-2 mt-2 rounded-xl shadow-md"
+            className="w-full btn-primary py-3 font-semibold text-sm flex items-center justify-center gap-2 mt-2 rounded-xl shadow-sm"
           >
-            <span>{loading ? 'Creating Account...' : 'Register as Inspector'}</span>
+            <span>{loading ? 'Creating Account...' : 'Register'}</span>
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
         </form>
@@ -172,7 +166,7 @@ export const Register: React.FC = () => {
         <div className="pt-3 border-t border-slate-100 text-center">
           <p className="text-sm text-slate-600">
             Already have an account?{' '}
-            <Link to="/login" className="text-blue-700 font-semibold hover:underline">
+            <Link to="/login" className="text-blue-600 font-semibold hover:underline">
               Sign in to workspace
             </Link>
           </p>
@@ -181,3 +175,4 @@ export const Register: React.FC = () => {
     </div>
   );
 };
+

@@ -8,10 +8,8 @@ import {
   Users, 
   LayoutDashboard, 
   LogOut, 
-  HardHat,
   Wrench,
   BarChart2,
-  Cpu,
   ChevronRight,
   ShieldCheck,
   Bell,
@@ -23,6 +21,7 @@ import {
   Layers,
   Activity
 } from 'lucide-react';
+import { Logo } from './Logo';
 
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -129,19 +128,8 @@ export const Layout: React.FC = () => {
         {/* Brand Header */}
         <div className="h-16 px-5 border-b border-slate-800/80 flex items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-              <HardHat className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-base tracking-tight text-white">InfraScan</span>
-                <span className="text-[10px] font-mono font-bold bg-blue-950 text-blue-400 border border-blue-900 px-1.5 py-0.2 rounded">
-                  AI
-                </span>
-              </div>
-            </div>
+            <Logo size="md" showText={true} textClassName="text-white font-bold text-base" />
           </Link>
-          <span className="text-xs font-mono text-slate-500">v3.0</span>
         </div>
 
         {/* Navigation Section */}
@@ -215,18 +203,8 @@ export const Layout: React.FC = () => {
             </div>
           </div>
 
-          {/* AI Status & Notification Center */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>AI Detection Engine • Operational</span>
-            </div>
-
-            <div className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono text-slate-600 bg-slate-50 border border-slate-200">
-              <Cpu className="w-3.5 h-3.5 text-slate-400" />
-              <span>Real-Time Speed</span>
-            </div>
-
+          {/* Notification Center & Header Actions */}
+          <div className="flex items-center gap-3">
             {/* Notification Bell Dropdown */}
             <div className="relative" ref={notifRef}>
               <button
