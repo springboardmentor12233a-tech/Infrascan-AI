@@ -43,6 +43,9 @@ class User(Base):
         DateTime, server_default=func.now(), nullable=False
     )
 
+    failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
     # ── Relationships ──────────────────────────────────────────────────────────
     role: Mapped["Role"] = relationship("Role", back_populates="users")  # type: ignore[name-defined]
     inspections: Mapped[list["Inspection"]] = relationship(  # type: ignore[name-defined]
@@ -50,6 +53,9 @@ class User(Base):
     )
     audit_logs: Mapped[list["AuditLog"]] = relationship(  # type: ignore[name-defined]
         "AuditLog", back_populates="user"
+    )
+    sessions: Mapped[list["UserSession"]] = relationship(  # type: ignore[name-defined]
+        "UserSession", back_populates="user", cascade="all, delete-orphan"
     )
 
     def __repr__(self) -> str:

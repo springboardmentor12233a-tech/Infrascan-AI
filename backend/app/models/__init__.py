@@ -18,3 +18,4 @@ from app.models.audit_log import AuditLog               # noqa: F401
 from app.models.work_order import WorkOrder, WorkOrderStatus, WorkOrderPriority  # noqa: F401
 from app.models.notification import Notification, AlertLevel                    # noqa: F401
 from app.models.model_registry import ModelRegistry                              # noqa: F401
+from app.models.user_session import UserSession                                  # noqa: F401

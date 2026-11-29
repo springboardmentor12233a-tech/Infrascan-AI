@@ -56,7 +56,40 @@ class UserRoleUpdate(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    refresh_token: Optional[str] = None
     user: UserOut
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str = Field(..., min_length=6)
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str
+
+
+class SessionOut(BaseModel):
+    id: int
+    session_id: str
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    device_name: Optional[str] = None
+    is_active: bool
+    created_at: datetime
+    last_active_at: datetime
+    expires_at: datetime
+    is_current: bool = False
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TokenData(BaseModel):

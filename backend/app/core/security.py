@@ -69,11 +69,41 @@ def decode_access_token(token: str) -> dict[str, Any]:
     return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
 
 
+def create_refresh_token(data: dict[str, Any], expires_delta: timedelta | None = None) -> str:
+    """Creates a long-lived JWT refresh token (default 7 days)."""
+    to_encode = data.copy()
+    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(days=7))
+    to_encode["exp"] = expire
+    to_encode["type"] = "refresh"
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def create_password_reset_token(email: str, expires_delta: timedelta | None = None) -> str:
+    """Creates a signed, single-purpose password reset token (valid for 1 hour)."""
+    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(hours=1))
+    to_encode = {"sub": email, "type": "password_reset", "exp": expire}
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def decode_password_reset_token(token: str) -> str:
+    """Decodes password reset token and returns email."""
+    payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    if payload.get("type") != "password_reset":
+        raise JWTError("Invalid token type for password reset")
+    email = payload.get("sub")
+    if not email:
+        raise JWTError("Token missing subject")
+    return str(email)
+
+
 # Re-export JWTError so callers only need to import from this module
 __all__ = [
     "hash_password",
     "verify_password",
     "create_access_token",
     "decode_access_token",
+    "create_refresh_token",
+    "create_password_reset_token",
+    "decode_password_reset_token",
     "JWTError",
 ]
