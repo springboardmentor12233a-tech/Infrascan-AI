@@ -87,35 +87,35 @@ export const Dashboard: React.FC = () => {
     : 1;
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto">
       {/* ── Top Operations Bar ────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-lg border border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-slate-900 tracking-tight">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
               Structural Operations & Health Telemetry
             </h2>
-            <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded font-semibold">
+            <span className="text-xs font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">
               Live
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-600 mt-1">
             Logged in as <strong className="text-slate-800">{user?.full_name}</strong> ({user?.role?.name}) — Real-time defect tracking across registered civil assets.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={handleRefresh}
             disabled={refreshing}
-            className="btn-secondary text-xs"
+            className="btn-secondary"
             title="Refresh telemetry"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </button>
-          <Link to="/assets" className="btn-primary text-xs">
-            <Building2 className="w-3.5 h-3.5" />
+          <Link to="/assets" className="btn-primary">
+            <Building2 className="w-4 h-4" />
             <span>Asset Inventory</span>
           </Link>
         </div>

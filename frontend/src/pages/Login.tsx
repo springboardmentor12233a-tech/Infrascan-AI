@@ -61,107 +61,112 @@ export const Login: React.FC = () => {
       />
 
       {/* Main Card */}
-      <div className="max-w-md w-full bg-white rounded-lg shadow-card p-7 border border-slate-200 relative z-10 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+      <div className="max-w-lg w-full bg-white rounded-2xl shadow-xl p-8 sm:p-10 border border-slate-200/90 relative z-10 space-y-6 animate-in fade-in zoom-in-95 duration-150">
         {/* Brand Header */}
-        <div className="text-center space-y-1.5">
-          <div className="h-10 w-10 bg-slate-900 rounded flex items-center justify-center text-white mx-auto mb-2 border border-slate-800">
-            <HardHat className="w-5 h-5 text-blue-400" />
+        <div className="text-center space-y-2">
+          <div className="h-13 w-13 bg-slate-900 rounded-xl flex items-center justify-center text-white mx-auto mb-3 border border-slate-800 shadow-md">
+            <HardHat className="w-7 h-7 text-blue-400" />
           </div>
-          <div className="flex items-center justify-center gap-1.5">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">InfraScan</h1>
-            <span className="text-[10px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded">
+          <div className="flex items-center justify-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">InfraScan</h1>
+            <span className="text-xs font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded">
               v3.0
             </span>
           </div>
-          <p className="text-xs text-slate-500">
-            Civil Infrastructure Damage & Structural Crack Assessment
+          <p className="text-sm sm:text-base text-slate-600">
+            Civil Infrastructure Health & Damage Assessment
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+          <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2.5">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
             <span>{error}</span>
           </div>
         )}
 
         {/* 1-Click Demo Login Shortcuts */}
-        <div className="space-y-1.5 p-2.5 rounded bg-slate-50 border border-slate-200">
-          <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-blue-600" />
+        <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-blue-600" />
             <span>Quick Demo Role Access</span>
           </p>
-          <div className="grid grid-cols-3 gap-1.5 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
             <button
               type="button"
               onClick={() => handleQuickDemo('admin@infrascan.ai', 'Admin123!')}
-              className="py-1 px-2 rounded bg-white border border-slate-200 text-slate-700 hover:border-slate-400 font-semibold text-[11px] transition-colors"
+              className="py-2 px-3 rounded-lg bg-white border border-slate-200 text-slate-800 hover:border-blue-600 hover:bg-blue-50/60 font-medium text-xs sm:text-sm transition shadow-xs text-left"
             >
-              Admin
+              <div className="font-semibold text-slate-900">Administrator</div>
+              <div className="text-[11px] text-slate-500 font-mono">admin@infrascan.ai</div>
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemo('engineer@infrascan.ai', 'Engineer123!')}
-              className="py-1 px-2 rounded bg-white border border-slate-200 text-slate-700 hover:border-slate-400 font-semibold text-[11px] transition-colors"
+              className="py-2 px-3 rounded-lg bg-white border border-slate-200 text-slate-800 hover:border-blue-600 hover:bg-blue-50/60 font-medium text-xs sm:text-sm transition shadow-xs text-left"
             >
-              Engineer
+              <div className="font-semibold text-slate-900">Civil Engineer</div>
+              <div className="text-[11px] text-slate-500 font-mono">engineer@infrascan.ai</div>
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemo('inspector@infrascan.ai', 'Inspector123!')}
-              className="py-1 px-2 rounded bg-white border border-slate-200 text-slate-700 hover:border-slate-400 font-semibold text-[11px] transition-colors"
+              className="py-2 px-3 rounded-lg bg-white border border-slate-200 text-slate-800 hover:border-blue-600 hover:bg-blue-50/60 font-medium text-xs sm:text-sm transition shadow-xs text-left"
             >
-              Inspector
+              <div className="font-semibold text-slate-900">Field Inspector</div>
+              <div className="text-[11px] text-slate-500 font-mono">inspector@infrascan.ai</div>
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemo('maintenance@infrascan.ai', 'Maintenance123!')}
-              className="py-1 px-2 rounded bg-white border border-slate-200 text-slate-700 hover:border-slate-400 font-semibold text-[11px] transition-colors"
+              className="py-2 px-3 rounded-lg bg-white border border-slate-200 text-slate-800 hover:border-blue-600 hover:bg-blue-50/60 font-medium text-xs sm:text-sm transition shadow-xs text-left"
             >
-              Maintenance
+              <div className="font-semibold text-slate-900">Maintenance</div>
+              <div className="text-[11px] text-slate-500 font-mono">maintenance@infrascan.ai</div>
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemo('manager@infrascan.ai', 'Manager123!')}
-              className="py-1 px-2 rounded bg-white border border-slate-200 text-slate-700 hover:border-slate-400 font-semibold text-[11px] transition-colors col-span-2"
+              className="py-2 px-3 rounded-lg bg-white border border-slate-200 text-slate-800 hover:border-blue-600 hover:bg-blue-50/60 font-medium text-xs sm:text-sm transition shadow-xs text-left col-span-2 sm:col-span-2"
             >
-              Infrastructure Manager
+              <div className="font-semibold text-slate-900">Asset Manager</div>
+              <div className="text-[11px] text-slate-500 font-mono">manager@infrascan.ai</div>
             </button>
           </div>
         </div>
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
               Work Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="inspector@infrascan.ai"
-                className="input-field pl-9 text-xs py-2"
+                className="input-field pl-11 text-sm py-2.5"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
               Account Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-3" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="input-field pl-9 text-xs py-2"
+                className="input-field pl-11 text-sm py-2.5"
               />
             </div>
           </div>
@@ -169,15 +174,15 @@ export const Login: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-2 font-bold text-xs flex items-center justify-center gap-1.5 mt-1"
+            className="w-full btn-primary py-3 font-semibold text-sm sm:text-base flex items-center justify-center gap-2 mt-2 rounded-xl shadow-md"
           >
             <span>{loading ? 'Authenticating...' : 'Sign In to Workspace'}</span>
-            {!loading && <ArrowRight className="w-3.5 h-3.5" />}
+            {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
         </form>
 
-        <div className="pt-2 border-t border-slate-100 text-center">
-          <p className="text-xs text-slate-500">
+        <div className="pt-3 border-t border-slate-100 text-center">
+          <p className="text-sm text-slate-600">
             Need an account?{' '}
             <Link to="/register" className="text-blue-700 font-semibold hover:underline">
               Create an inspector account
