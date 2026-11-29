@@ -346,7 +346,7 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="p-3 rounded bg-slate-50 border border-slate-200">
               <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Inspection Engine</span>
-              <p className="text-sm font-bold text-slate-900 mt-1 font-mono">InfraScan Vision v3.0</p>
+              <p className="text-sm font-bold text-slate-900 mt-1 font-mono">InfraScan Vision Engine</p>
               <span className="text-[11px] text-slate-500">Real-Time Field Screening</span>
             </div>
             <div className="p-3 rounded bg-slate-50 border border-slate-200">
