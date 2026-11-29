@@ -19,6 +19,7 @@ class ImageOut(BaseModel):
     has_crack: Optional[bool] = None
     confidence_score: Optional[float] = None
     severity_level: Optional[str] = None
+    severity_explanation: Optional[str] = None
     crack_type: Optional[str] = None
     crack_length_px: Optional[int] = None
     max_crack_width_px: Optional[float] = None
@@ -31,7 +32,10 @@ class ImageOut(BaseModel):
     crack_area_mm2: Optional[float] = None
     orientation_deg: Optional[float] = None
     branching_points: Optional[int] = None
-    calibration_mm_per_px: Optional[float] = 0.2
+    is_calibrated: bool = False
+    calibration_method: str = "uncalibrated"
+    calibration_mm_per_px: Optional[float] = None
+    calibration_uncertainty_pct: Optional[float] = None
     bounding_boxes: Optional[str] = None
     damage_types: Optional[str] = None
     risk_score: Optional[float] = None

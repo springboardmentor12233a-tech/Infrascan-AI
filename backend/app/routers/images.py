@@ -1,10 +1,12 @@
 import hashlib
 import io
 import json
+import math
 import os
 import uuid
 from typing import List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from pydantic import BaseModel, Field
 import cv2
 from PIL import Image as PILImage
 from sqlalchemy.orm import Session
@@ -41,11 +43,21 @@ from app.services.segmentation import (
     render_skeleton_overlay,
 )
 from app.services.damage_classifier import detect_multi_class_damage, compute_overall_risk_score
+from app.services.severity_engine import evaluate_structural_severity
 from app.services.audit import log_action
 
 router = APIRouter(tags=["Images"])
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+
+
+class PointCalibrationRequest(BaseModel):
+    x1: float = Field(..., description="X pixel coordinate of reference point 1")
+    y1: float = Field(..., description="Y pixel coordinate of reference point 1")
+    x2: float = Field(..., description="X pixel coordinate of reference point 2")
+    y2: float = Field(..., description="Y pixel coordinate of reference point 2")
+    known_distance_mm: float = Field(..., gt=0.0, description="Known physical distance between points in mm")
+    reference_type: str = Field("ruler", description="Reference marker type: marker, ruler, sensor, manual")
 
 
 @router.post("/inspections/{inspection_id}/images", response_model=List[ImageOut], status_code=status.HTTP_201_CREATED)
@@ -151,7 +163,7 @@ async def upload_inspection_images(
         has_crack = damage_eval.get("has_crack", False)
 
         mask, _ = segment_crack(content, has_crack=has_crack)
-        geom = extract_crack_geometry_and_boxes(mask, (height, width))
+        geom = extract_crack_geometry_and_boxes(mask, (height, width), calibration_mm_per_px=None)
 
         # Multi-class structural damage & overall risk score
         multi_damage = detect_multi_class_damage(
@@ -159,7 +171,37 @@ async def upload_inspection_images(
             has_crack=has_crack,
             crack_confidence=damage_eval.get("confidence_score") or 0.0
         )
-        risk_info = compute_overall_risk_score(multi_damage)
+
+        asset = inspection.asset
+        asset_age = (datetime.utcnow().year - asset.construction_year) if (asset and asset.construction_year) else 20
+        mat_type = asset.material_type if (asset and asset.material_type) else "Concrete"
+        struct_type = asset.type.value if (asset and hasattr(asset.type, 'value')) else "Bridge"
+        insp_freq = asset.inspection_frequency_days if (asset and asset.inspection_frequency_days) else 180
+
+        # Structural severity evaluation using engineer-editable severity_rules.yaml
+        sev_res = evaluate_structural_severity(
+            has_damage=has_crack or bool(multi_damage),
+            damage_types=multi_damage,
+            crack_max_width_mm=geom.get("max_crack_width_mm"),
+            crack_length_mm=geom.get("crack_length_mm"),
+            crack_density_pct=geom.get("crack_density_pct"),
+            damage_area_mm2=geom.get("crack_area_mm2"),
+            crack_max_width_px=geom.get("max_crack_width_px"),
+            crack_length_px=geom.get("crack_length_px"),
+            damage_area_px=geom.get("crack_area_px"),
+            is_calibrated=False,
+            material_type=mat_type,
+            structure_type=struct_type,
+            asset_age_years=asset_age,
+            inspection_frequency_days=insp_freq
+        )
+
+        risk_info = compute_overall_risk_score(
+            multi_damage,
+            asset_age_years=asset_age,
+            inspection_freq_days=insp_freq,
+            material_type=mat_type
+        )
 
         image_record = InspectionImage(
             inspection_id=inspection_id,
@@ -174,7 +216,8 @@ async def upload_inspection_images(
             quality_status=q_status,
             has_crack=has_crack,
             confidence_score=damage_eval.get("confidence_score"),
-            severity_level=damage_eval.get("severity_level"),
+            severity_level=sev_res["severity_level"],
+            severity_explanation=sev_res["explanation"],
             crack_type=geom.get("crack_type"),
             crack_length_px=geom.get("crack_length_px"),
             max_crack_width_px=geom.get("max_crack_width_px"),
@@ -187,7 +230,10 @@ async def upload_inspection_images(
             crack_area_mm2=geom.get("crack_area_mm2"),
             orientation_deg=geom.get("orientation_deg"),
             branching_points=geom.get("branching_points"),
-            calibration_mm_per_px=geom.get("calibration_mm_per_px", 0.2),
+            is_calibrated=False,
+            calibration_method="uncalibrated",
+            calibration_mm_per_px=None,
+            calibration_uncertainty_pct=None,
             bounding_boxes=geom.get("bounding_boxes"),
             damage_types=json.dumps(multi_damage),
             risk_score=float(risk_info["risk_score"]),
@@ -315,6 +361,8 @@ def preview_image(
 def update_image_calibration(
     image_id: int,
     calibration_mm_per_px: float = Query(..., gt=0.0, le=10.0, description="Real-world mm per pixel scale factor"),
+    calibration_method: str = Query("manual", description="Method: marker, ruler, sensor, manual, uncalibrated"),
+    calibration_uncertainty_pct: Optional[float] = Query(None, ge=0.0, le=100.0, description="Estimated measurement uncertainty %"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -326,7 +374,11 @@ def update_image_calibration(
     if not img:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image record not found")
 
+    img.is_calibrated = True
+    img.calibration_method = calibration_method
     img.calibration_mm_per_px = calibration_mm_per_px
+    img.calibration_uncertainty_pct = calibration_uncertainty_pct or 5.0
+
     if img.crack_length_px:
         img.crack_length_mm = round(img.crack_length_px * calibration_mm_per_px, 2)
     if img.max_crack_width_px:
@@ -335,6 +387,54 @@ def update_image_calibration(
         img.avg_crack_width_mm = round(img.avg_crack_width_px * calibration_mm_per_px, 2)
     if img.crack_area_px:
         img.crack_area_mm2 = round(img.crack_area_px * (calibration_mm_per_px ** 2), 2)
+
+    db.commit()
+    db.refresh(img)
+    data = ImageOut.model_validate(img)
+    data.url = f"/uploads/{img.file_path}"
+    return data
+
+
+@router.post("/images/{image_id}/calibrate-points", response_model=ImageOut)
+def calibrate_image_with_two_points(
+    image_id: int,
+    req: PointCalibrationRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Interactive two-point calibration: computes pixel distance between two reference clicks
+    and known physical millimeter distance, propagating measurement uncertainty.
+    """
+    img = db.query(InspectionImage).filter(InspectionImage.id == image_id).first()
+    if not img:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image record not found")
+
+    d_px = math.sqrt((req.x2 - req.x1) ** 2 + (req.y2 - req.y1) ** 2)
+    if d_px < 5.0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reference points are too close together (< 5px) to achieve reliable calibration."
+        )
+
+    mm_per_px = round(req.known_distance_mm / d_px, 4)
+    # Manual marker click placement carries estimated ±1.5px variance per endpoint
+    click_variance_px = 1.5
+    uncertainty_pct = round(min(50.0, (click_variance_px * math.sqrt(2) / d_px) * 100.0), 2)
+
+    img.is_calibrated = True
+    img.calibration_method = req.reference_type
+    img.calibration_mm_per_px = mm_per_px
+    img.calibration_uncertainty_pct = uncertainty_pct
+
+    if img.crack_length_px:
+        img.crack_length_mm = round(img.crack_length_px * mm_per_px, 2)
+    if img.max_crack_width_px:
+        img.max_crack_width_mm = round(img.max_crack_width_px * mm_per_px, 2)
+    if img.avg_crack_width_px:
+        img.avg_crack_width_mm = round(img.avg_crack_width_px * mm_per_px, 2)
+    if img.crack_area_px:
+        img.crack_area_mm2 = round(img.crack_area_px * (mm_per_px ** 2), 2)
 
     db.commit()
     db.refresh(img)
@@ -390,7 +490,7 @@ def analyze_inspection_images(
             geom = extract_crack_geometry_and_boxes(
                 mask,
                 (img.height, img.width),
-                calibration_mm_per_px=img.calibration_mm_per_px or 0.2
+                calibration_mm_per_px=img.calibration_mm_per_px
             )
             img.crack_type = geom.get("crack_type")
             img.crack_length_px = geom.get("crack_length_px")
@@ -413,22 +513,55 @@ def analyze_inspection_images(
                 crack_confidence=eval_res.get("confidence_score") or 0.0,
                 crack_boxes=geom.get("boxes_list", [])
             )
-            risk_info = compute_overall_risk_score(multi_damage)
+
+            asset = inspection.asset
+            asset_age = (datetime.utcnow().year - asset.construction_year) if (asset and asset.construction_year) else 20
+            mat_type = asset.material_type if (asset and asset.material_type) else "Concrete"
+            struct_type = asset.type.value if (asset and hasattr(asset.type, 'value')) else "Bridge"
+            insp_freq = asset.inspection_frequency_days if (asset and asset.inspection_frequency_days) else 180
+
+            sev_res = evaluate_structural_severity(
+                has_damage=has_crack or bool(multi_damage),
+                damage_types=multi_damage,
+                crack_max_width_mm=img.max_crack_width_mm,
+                crack_length_mm=img.crack_length_mm,
+                crack_density_pct=img.crack_density_pct,
+                damage_area_mm2=img.crack_area_mm2,
+                crack_max_width_px=img.max_crack_width_px,
+                crack_length_px=img.crack_length_px,
+                damage_area_px=img.crack_area_px,
+                is_calibrated=img.is_calibrated,
+                material_type=mat_type,
+                structure_type=struct_type,
+                asset_age_years=asset_age,
+                inspection_frequency_days=insp_freq
+            )
+            img.severity_level = sev_res["severity_level"]
+            img.severity_explanation = sev_res["explanation"]
+
+            risk_info = compute_overall_risk_score(
+                multi_damage,
+                asset_age_years=asset_age,
+                inspection_freq_days=insp_freq,
+                material_type=mat_type
+            )
             img.damage_types = json.dumps(multi_damage)
             img.risk_score = float(risk_info["risk_score"])
 
             if img.has_crack:
                 cracked_count += 1
-            if severity_order.get(img.severity_level, 0) > severity_order.get(max_severity, 0):
+
+            sev_rank = {"Critical / Requires Urgent Engineering Review": 4, "Critical": 4, "Severe": 3, "High": 3, "Moderate": 2, "Medium": 2, "Minor": 1, "Low": 1, "No Visible Damage": 0, "None": 0}
+            if sev_rank.get(img.severity_level, 0) > sev_rank.get(max_severity, 0):
                 max_severity = img.severity_level
 
-    if max_severity in ["Critical", "High"]:
+    if max_severity in ["Critical / Requires Urgent Engineering Review", "Critical", "Severe", "High"]:
         asset_name = inspection.asset.name if inspection.asset else f"Asset #{inspection.asset_id}"
         db.add(Notification(
             target_role="Civil Engineer",
             title=f"High Risk Alert: {asset_name}",
-            message=f"Inspection #{inspection_id} detected {max_severity} severity damage on {asset_name}. Engineering review recommended.",
-            alert_level=AlertLevel.CRITICAL if max_severity == "Critical" else AlertLevel.HIGH,
+            message=f"Inspection #{inspection_id} detected {max_severity} on {asset_name}. Qualified engineering review required.",
+            alert_level=AlertLevel.CRITICAL if "Critical" in max_severity else AlertLevel.HIGH,
             link=f"/inspections/{inspection_id}"
         ))
 

@@ -207,3 +207,104 @@ def compare_inspections(
             "alert_level": alert_level
         }
     }
+
+
+import cv2
+import numpy as np
+
+
+def register_and_diff_crack_images(
+    img_prev_bytes: bytes,
+    img_curr_bytes: bytes,
+    mask_prev: np.ndarray,
+    mask_curr: np.ndarray,
+    calib_mm_per_px: Optional[float] = None,
+    days_between: int = 30
+) -> Dict[str, Any]:
+    """
+    Multi-temporal crack progression registration & diff overlay engine:
+    1. Feature-based image registration using ORB + RANSAC homography.
+    2. Delta metrics: crack area, growth rate (px/month and mm²/month).
+    3. Categorizes progression: Accelerated Growth, Steady Progression, Negligible Change, Apparent Healing.
+    4. Generates visual progression diff overlay:
+       - Green = stable / unchanged crack pixels
+       - Red = newly formed / widened crack pixels
+       - Blue = resolved / repaired defect pixels
+    """
+    img_prev = cv2.imdecode(np.frombuffer(img_prev_bytes, np.uint8), cv2.IMREAD_GRAYSCALE)
+    img_curr = cv2.imdecode(np.frombuffer(img_curr_bytes, np.uint8), cv2.IMREAD_GRAYSCALE)
+
+    if img_prev is None or img_curr is None:
+        return {"error": "Invalid image buffers"}
+
+    h, w = img_curr.shape[:2]
+    if img_prev.shape[:2] != (h, w):
+        img_prev = cv2.resize(img_prev, (w, h))
+        mask_prev = cv2.resize(mask_prev, (w, h), interpolation=cv2.INTER_NEAREST)
+
+    orb = cv2.ORB_create(nfeatures=1000)
+    kp1, des1 = orb.detectAndCompute(img_prev, None)
+    kp2, des2 = orb.detectAndCompute(img_curr, None)
+
+    aligned_mask_prev = mask_prev.copy()
+    homography_found = False
+
+    if des1 is not None and des2 is not None and len(kp1) >= 8 and len(kp2) >= 8:
+        bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
+        matches = bf.match(des1, des2)
+        matches = sorted(matches, key=lambda x: x.distance)
+        good = matches[:max(8, int(len(matches) * 0.35))]
+
+        if len(good) >= 4:
+            src_pts = np.float32([kp1[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+            dst_pts = np.float32([kp2[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+            H, _ = cv2.findHomography(src_pts, dst_pts, cv2.RANSAC, 5.0)
+            if H is not None:
+                aligned_mask_prev = cv2.warpPerspective(mask_prev, H, (w, h), flags=cv2.INTER_NEAREST)
+                homography_found = True
+
+    stable_pixels = cv2.bitwise_and(mask_curr, aligned_mask_prev)
+    new_pixels = cv2.bitwise_and(mask_curr, cv2.bitwise_not(aligned_mask_prev))
+    repaired_pixels = cv2.bitwise_and(aligned_mask_prev, cv2.bitwise_not(mask_curr))
+
+    n_stable = int(cv2.countNonZero(stable_pixels))
+    n_new = int(cv2.countNonZero(new_pixels))
+    n_repaired = int(cv2.countNonZero(repaired_pixels))
+    curr_area_px = int(cv2.countNonZero(mask_curr))
+    prev_area_px = int(cv2.countNonZero(aligned_mask_prev))
+
+    delta_area_px = curr_area_px - prev_area_px
+    months = max(0.5, days_between / 30.0)
+    growth_rate_px_month = round(delta_area_px / months, 1)
+
+    if prev_area_px == 0:
+        progression_tier = "New Defect Emergence" if curr_area_px > 0 else "Negligible Change"
+    elif delta_area_px > (prev_area_px * 0.25):
+        progression_tier = "Accelerated Growth"
+    elif delta_area_px > (prev_area_px * 0.05):
+        progression_tier = "Steady Progression"
+    elif delta_area_px < (-prev_area_px * 0.20):
+        progression_tier = "Apparent Healing (Qualified engineering review required: possible repair or illumination artefact)"
+    else:
+        progression_tier = "Negligible Change"
+
+    # Color diff overlay: Green=stable, Red=new/widened, Blue=repaired
+    diff_bgr = cv2.cvtColor(img_curr, cv2.COLOR_GRAY2BGR)
+    diff_bgr[stable_pixels > 0] = [0, 255, 0]      # Green
+    diff_bgr[new_pixels > 0] = [0, 0, 255]         # Red
+    diff_bgr[repaired_pixels > 0] = [255, 0, 0]    # Blue
+
+    _, buf = cv2.imencode(".jpg", diff_bgr)
+    overlay_jpeg = buf.tobytes()
+
+    return {
+        "homography_aligned": homography_found,
+        "progression_tier": progression_tier,
+        "stable_pixels": n_stable,
+        "new_pixels": n_new,
+        "repaired_pixels": n_repaired,
+        "delta_area_px": delta_area_px,
+        "growth_rate_px_month": growth_rate_px_month,
+        "growth_rate_mm2_month": round(growth_rate_px_month * (calib_mm_per_px ** 2), 2) if calib_mm_per_px else None,
+        "overlay_jpeg": overlay_jpeg
+    }

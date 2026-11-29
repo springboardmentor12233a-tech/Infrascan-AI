@@ -12,7 +12,7 @@ import io
 import json
 import logging
 from pathlib import Path
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any, List, Tuple, Optional
 import numpy as np
 import cv2
 from PIL import Image
@@ -150,26 +150,121 @@ def segment_crack(image_bytes: bytes, has_crack: bool = True) -> Tuple[np.ndarra
 def compute_skeleton_and_junctions(mask: np.ndarray) -> Tuple[np.ndarray, int]:
     """
     Extracts 1-pixel wide medial axis crack skeleton and counts bifurcation/junction nodes.
+    Uses vectorised Zhang-Suen thinning combined with Rutovitz crossing number analysis
+    and 8-connected component clustering to suppress adjacent multi-pixel junction clusters.
     """
-    skel = np.zeros_like(mask)
-    element = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
-    temp = mask.copy()
+    img = (mask > 0).astype(np.uint8)
+    if cv2.countNonZero(img) == 0:
+        return np.zeros_like(mask), 0
 
-    while True:
-        eroded = cv2.erode(temp, element)
-        opened = cv2.dilate(eroded, element)
-        temp2 = cv2.subtract(temp, opened)
-        skel = cv2.bitwise_or(skel, temp2)
-        temp = eroded.copy()
-        if cv2.countNonZero(temp) == 0:
+    img_pad = np.pad(img, 1, mode="constant", constant_values=0)
+    prev = np.zeros_like(img)
+
+    for _ in range(60):
+        # Step 1
+        p2 = img_pad[:-2, 1:-1]
+        p3 = img_pad[:-2, 2:]
+        p4 = img_pad[1:-1, 2:]
+        p5 = img_pad[2:, 2:]
+        p6 = img_pad[2:, 1:-1]
+        p7 = img_pad[2:, :-2]
+        p8 = img_pad[1:-1, :-2]
+        p9 = img_pad[:-2, :-2]
+
+        b = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9
+        a = (
+            ((p2 == 0) & (p3 == 1)).astype(int)
+            + ((p3 == 0) & (p4 == 1)).astype(int)
+            + ((p4 == 0) & (p5 == 1)).astype(int)
+            + ((p5 == 0) & (p6 == 1)).astype(int)
+            + ((p6 == 0) & (p7 == 1)).astype(int)
+            + ((p7 == 0) & (p8 == 1)).astype(int)
+            + ((p8 == 0) & (p9 == 1)).astype(int)
+            + ((p9 == 0) & (p2 == 1)).astype(int)
+        )
+
+        m1 = (
+            (img_pad[1:-1, 1:-1] == 1)
+            & (b >= 2)
+            & (b <= 6)
+            & (a == 1)
+            & (p2 * p4 * p6 == 0)
+            & (p4 * p6 * p8 == 0)
+        )
+        img_pad[1:-1, 1:-1][m1] = 0
+
+        # Step 2
+        p2 = img_pad[:-2, 1:-1]
+        p3 = img_pad[:-2, 2:]
+        p4 = img_pad[1:-1, 2:]
+        p5 = img_pad[2:, 2:]
+        p6 = img_pad[2:, 1:-1]
+        p7 = img_pad[2:, :-2]
+        p8 = img_pad[1:-1, :-2]
+        p9 = img_pad[:-2, :-2]
+
+        b = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9
+        a = (
+            ((p2 == 0) & (p3 == 1)).astype(int)
+            + ((p3 == 0) & (p4 == 1)).astype(int)
+            + ((p4 == 0) & (p5 == 1)).astype(int)
+            + ((p5 == 0) & (p6 == 1)).astype(int)
+            + ((p6 == 0) & (p7 == 1)).astype(int)
+            + ((p7 == 0) & (p8 == 1)).astype(int)
+            + ((p8 == 0) & (p9 == 1)).astype(int)
+            + ((p9 == 0) & (p2 == 1)).astype(int)
+        )
+
+        m2 = (
+            (img_pad[1:-1, 1:-1] == 1)
+            & (b >= 2)
+            & (b <= 6)
+            & (a == 1)
+            & (p2 * p4 * p8 == 0)
+            & (p2 * p6 * p8 == 0)
+        )
+        img_pad[1:-1, 1:-1][m2] = 0
+
+        cur = img_pad[1:-1, 1:-1]
+        if np.array_equal(cur, prev):
             break
+        prev = cur.copy()
 
-    # Junction detection: count neighbor pixels on 3x3 window around each skeleton point
-    skel_norm = (skel > 0).astype(np.uint8)
-    kernel_neighbors = np.array([[1, 1, 1], [1, 10, 1], [1, 1, 1]], dtype=np.uint8)
-    convolved = cv2.filter2D(skel_norm, -1, kernel_neighbors)
-    # A junction pixel has value 10 + at least 3 neighbors (>= 13)
-    junctions = np.sum((convolved >= 13) & (skel_norm == 1))
+    skel = (img_pad[1:-1, 1:-1] * 255).astype(np.uint8)
+
+    # Rutovitz Crossing Number Calculation:
+    # CN = 0.5 * sum(|p_{i+1} - p_i|) around 8-neighborhood
+    # A skeleton node is a true branch/junction if CN >= 3.
+    skel_binary = (skel > 0).astype(np.uint8)
+    h, w = skel_binary.shape
+    padded = np.pad(skel_binary, 1, mode="constant", constant_values=0)
+
+    p1 = padded[0:h, 1:w+1]
+    p2 = padded[0:h, 2:w+2]
+    p3 = padded[1:h+1, 2:w+2]
+    p4 = padded[2:h+2, 2:w+2]
+    p5 = padded[2:h+2, 1:w+1]
+    p6 = padded[2:h+2, 0:w]
+    p7 = padded[1:h+1, 0:w]
+    p8 = padded[0:h, 0:w]
+
+    cn = (
+        np.abs(p2.astype(np.int16) - p1.astype(np.int16))
+        + np.abs(p3.astype(np.int16) - p2.astype(np.int16))
+        + np.abs(p4.astype(np.int16) - p3.astype(np.int16))
+        + np.abs(p5.astype(np.int16) - p4.astype(np.int16))
+        + np.abs(p6.astype(np.int16) - p5.astype(np.int16))
+        + np.abs(p7.astype(np.int16) - p6.astype(np.int16))
+        + np.abs(p8.astype(np.int16) - p7.astype(np.int16))
+        + np.abs(p1.astype(np.int16) - p8.astype(np.int16))
+    ) // 2
+
+    # A pixel on the skeleton with CN >= 3 is a bifurcation / junction point
+    junction_mask = ((cn >= 3) & (skel_binary == 1)).astype(np.uint8)
+
+    # 8-connected component clustering to collapse adjacent junction pixels into single node
+    num_labels, _ = cv2.connectedComponents(junction_mask, connectivity=8)
+    junctions = max(0, num_labels - 1)
 
     return skel, int(junctions)
 
@@ -177,14 +272,16 @@ def compute_skeleton_and_junctions(mask: np.ndarray) -> Tuple[np.ndarray, int]:
 def extract_crack_geometry_and_boxes(
     mask: np.ndarray,
     img_shape: Tuple[int, int],
-    calibration_mm_per_px: float = 0.2
+    calibration_mm_per_px: Optional[float] = None
 ) -> Dict[str, Any]:
     """
     Computes crack length, width, area, density, orientation angle, branching junctions,
     bounding boxes, and classifies morphology into standard civil engineering crack categories.
+    If calibration_mm_per_px is None or <= 0, physical mm measurements remain None (Uncalibrated).
     """
     h, w = img_shape[:2]
     crack_area_px = int(cv2.countNonZero(mask))
+    is_calibrated = calibration_mm_per_px is not None and calibration_mm_per_px > 0
 
     if crack_area_px == 0:
         return {
@@ -194,12 +291,13 @@ def extract_crack_geometry_and_boxes(
             "avg_crack_width_px": 0.0,
             "crack_density_pct": 0.0,
             "crack_area_px": 0,
-            "crack_length_mm": 0.0,
-            "max_crack_width_mm": 0.0,
-            "avg_crack_width_mm": 0.0,
-            "crack_area_mm2": 0.0,
+            "crack_length_mm": 0.0 if is_calibrated else None,
+            "max_crack_width_mm": 0.0 if is_calibrated else None,
+            "avg_crack_width_mm": 0.0 if is_calibrated else None,
+            "crack_area_mm2": 0.0 if is_calibrated else None,
             "orientation_deg": 0.0,
             "branching_points": 0,
+            "is_calibrated": is_calibrated,
             "calibration_mm_per_px": calibration_mm_per_px,
             "bounding_boxes": "[]",
             "boxes_list": []
@@ -213,11 +311,17 @@ def extract_crack_geometry_and_boxes(
     max_width_px = round(float(np.max(dist) * 2.0), 1)
     avg_width_px = round(float(crack_area_px / (length_px + 1e-5)), 1)
 
-    # Physical dimension conversions
-    length_mm = round(length_px * calibration_mm_per_px, 2)
-    max_width_mm = round(max_width_px * calibration_mm_per_px, 2)
-    avg_width_mm = round(avg_width_px * calibration_mm_per_px, 2)
-    area_mm2 = round(crack_area_px * (calibration_mm_per_px ** 2), 2)
+    # Physical dimension conversions (only if calibrated)
+    if is_calibrated:
+        length_mm = round(length_px * calibration_mm_per_px, 2)
+        max_width_mm = round(max_width_px * calibration_mm_per_px, 2)
+        avg_width_mm = round(avg_width_px * calibration_mm_per_px, 2)
+        area_mm2 = round(crack_area_px * (calibration_mm_per_px ** 2), 2)
+    else:
+        length_mm = None
+        max_width_mm = None
+        avg_width_mm = None
+        area_mm2 = None
 
     # Extract bounding boxes and orientation
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -259,7 +363,7 @@ def extract_crack_geometry_and_boxes(
     # Classify crack morphology into 8 standard civil engineering categories:
     if len(boxes) >= 5 and density_pct > 5.0 and junctions >= 4:
         crack_type = "Alligator / Map Cracking"
-    elif max_width_px <= 2.0 or max_width_mm <= 0.4:
+    elif max_width_px <= 2.0 or (max_width_mm is not None and max_width_mm <= 0.4):
         crack_type = "Hairline Crack"
     elif total_dy > 2.0 * (total_dx + 1) or (75.0 <= orientation_deg <= 105.0):
         crack_type = "Vertical Crack"
@@ -287,6 +391,7 @@ def extract_crack_geometry_and_boxes(
         "crack_area_mm2": area_mm2,
         "orientation_deg": orientation_deg,
         "branching_points": junctions,
+        "is_calibrated": is_calibrated,
         "calibration_mm_per_px": calibration_mm_per_px,
         "bounding_boxes": json.dumps(boxes),
         "boxes_list": boxes

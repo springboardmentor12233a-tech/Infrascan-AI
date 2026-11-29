@@ -1,0 +1,139 @@
+# severity_rules.yaml - Engineer-Editable Severity Thresholds for InfraScan
+# Configures structural engineering thresholds by material and structure type.
+# Standardized categories:
+#   - "No Visible Damage"
+#   - "Minor"
+#   - "Moderate"
+#   - "Severe"
+#   - "Critical / Requires Urgent Engineering Review"
+
+version: "1.0"
+description: "AASHTO / ACI 224R-01 aligned damage severity evaluation rules"
+
+# Uncalibrated pixel-based thresholds (used only when physical calibration is absent)
+uncalibrated_pixel_rules:
+  max_width_px:
+    minor: 4.0
+    moderate: 10.0
+    severe: 22.0
+    critical: 40.0
+  length_px:
+    minor: 60.0
+    moderate: 200.0
+    severe: 500.0
+    critical: 1000.0
+  density_pct:
+    minor: 0.3
+    moderate: 1.5
+    severe: 4.0
+    critical: 8.0
+  damage_area_px:
+    minor: 800
+    moderate: 4000
+    severe: 15000
+    critical: 40000
+
+# Calibrated physical engineering thresholds (in mm and mm²)
+# By material type (Concrete, Asphalt, Masonry, Steel)
+materials:
+  concrete:
+    # ACI 224R-01 permissible crack width guidelines
+    crack_width_mm:
+      minor: 0.2
+      moderate: 0.5
+      severe: 1.5
+      critical: 3.0
+    crack_length_mm:
+      minor: 50.0
+      moderate: 180.0
+      severe: 450.0
+      critical: 900.0
+    damage_area_mm2:
+      minor: 250.0
+      moderate: 1500.0
+      severe: 7500.0
+      critical: 20000.0
+
+  asphalt:
+    # Roadway pavement distress (cracking, rutting)
+    crack_width_mm:
+      minor: 2.5
+      moderate: 6.0
+      severe: 12.0
+      critical: 20.0
+    crack_length_mm:
+      minor: 120.0
+      moderate: 500.0
+      severe: 1200.0
+      critical: 2500.0
+    damage_area_mm2:
+      minor: 800.0
+      moderate: 4000.0
+      severe: 16000.0
+      critical: 50000.0
+
+  masonry:
+    crack_width_mm:
+      minor: 0.4
+      moderate: 1.2
+      severe: 4.0
+      critical: 8.0
+    crack_length_mm:
+      minor: 80.0
+      moderate: 250.0
+      severe: 700.0
+      critical: 1400.0
+    damage_area_mm2:
+      minor: 400.0
+      moderate: 2000.0
+      severe: 10000.0
+      critical: 30000.0
+
+  steel:
+    crack_width_mm:
+      minor: 0.05
+      moderate: 0.15
+      severe: 0.45
+      critical: 0.90
+    crack_length_mm:
+      minor: 15.0
+      moderate: 45.0
+      severe: 100.0
+      critical: 250.0
+    damage_area_mm2:
+      minor: 40.0
+      moderate: 200.0
+      severe: 800.0
+      critical: 4000.0
+
+# Structure type modifiers
+structures:
+  bridge:
+    risk_multiplier: 1.35
+    urgent_conditions: ["Exposed Reinforcement", "Concrete Spalling", "Severe Crack"]
+  tunnel:
+    risk_multiplier: 1.30
+    urgent_conditions: ["Water Leakage / Staining", "Concrete Spalling", "Severe Crack"]
+  dam:
+    risk_multiplier: 1.50
+    urgent_conditions: ["Water Leakage / Staining", "Severe Crack", "Delamination"]
+  building:
+    risk_multiplier: 1.10
+    urgent_conditions: ["Exposed Reinforcement"]
+  road:
+    risk_multiplier: 0.95
+    urgent_conditions: ["Potholes", "Surface Deformation"]
+  retaining_wall:
+    risk_multiplier: 1.20
+    urgent_conditions: ["Exposed Reinforcement", "Water Leakage / Staining"]
+
+# Damage type severity baseline floors
+damage_type_severity_floors:
+  "Exposed Reinforcement": "Critical / Requires Urgent Engineering Review"
+  "Concrete Spalling": "Moderate"
+  "Potholes": "Minor"
+  "Surface Deformation": "Moderate"
+  "Delamination": "Minor"
+  "Surface Corrosion": "Minor"
+  "Water Leakage / Staining": "Minor"
+  "Material Erosion": "Minor"

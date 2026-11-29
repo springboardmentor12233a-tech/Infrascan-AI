@@ -1,0 +1,133 @@
+{
+  "benchmark_timestamp": "2026-11-30 02:37:03",
+  "evaluation_split_manifest": "C:\\Users\\Hii\\Documents\\infra-scan\\outputs\\eda\\classification_split_manifest.json",
+  "test_sample_count": 188,
+  "device": "cpu",
+  "models": [
+    {
+      "id": "mobilenet_v3_small",
+      "name": "MobileNetV3-Small",
+      "task": "binary_classification",
+      "parameters": 1000993,
+      "model_size_mb": 3.95,
+      "median_cpu_latency_ms": 41.5,
+      "accuracy": 0.7713,
+      "precision": 1.0,
+      "recall": 0.5567,
+      "f1_score": 0.7152,
+      "auc_roc": 0.9002,
+      "confusion_matrix": [
+        [
+          91,
+          0
+        ],
+        [
+          43,
+          54
+        ]
+      ],
+      "weights_path": "C:\\Users\\Hii\\Documents\\infra-scan\\backend\\ml\\models\\mobilenet_v3_small.pt",
+      "dataset_version": "SDNET2018+METU_v1.0"
+    },
+    {
+      "id": "efficientnet_b0",
+      "name": "EfficientNet-B0",
+      "task": "binary_classification",
+      "parameters": 4008829,
+      "model_size_mb": 15.58,
+      "median_cpu_latency_ms": 98.8,
+      "accuracy": 0.7766,
+      "precision": 0.8667,
+      "recall": 0.6701,
+      "f1_score": 0.7558,
+      "auc_roc": 0.8423,
+      "confusion_matrix": [
+        [
+          81,
+          10
+        ],
+        [
+          32,
+          65
+        ]
+      ],
+      "weights_path": "C:\\Users\\Hii\\Documents\\infra-scan\\backend\\ml\\models\\efficientnet_b0.pt",
+      "dataset_version": "SDNET2018+METU_v1.0"
+    },
+    {
+      "id": "resnet50",
+      "name": "ResNet-50",
+      "task": "binary_classification",
+      "parameters": 23510081,
+      "model_size_mb": 89.98,
+      "median_cpu_latency_ms": 253.17,
+      "accuracy": 0.6968,
+      "precision": 0.6887,
+      "recall": 0.7526,
+      "f1_score": 0.7192,
+      "auc_roc": 0.7888,
+      "confusion_matrix": [
+        [
+          58,
+          33
+        ],
+        [
+          24,
+          73
+        ]
+      ],
+      "weights_path": "C:\\Users\\Hii\\Documents\\infra-scan\\backend\\ml\\models\\resnet50.pt",
+      "dataset_version": "SDNET2018+METU_v1.0"
+    },
+    {
+      "id": "convnext_tiny",
+      "name": "ConvNeXt-Tiny",
+      "task": "binary_classification",
+      "parameters": 27820897,
+      "model_size_mb": 106.19,
+      "median_cpu_latency_ms": 214.65,
+      "accuracy": 0.8191,
+      "precision": 0.9846,
+      "recall": 0.6598,
+      "f1_score": 0.7901,
+      "auc_roc": 0.9129,
+      "confusion_matrix": [
+        [
+          90,
+          1
+        ],
+        [
+          33,
+          64
+        ]
+      ],
+      "weights_path": "C:\\Users\\Hii\\Documents\\infra-scan\\backend\\ml\\models\\convnext_tiny.pt",
+      "dataset_version": "SDNET2018+METU_v1.0"
+    },
+    {
+      "id": "vit_b_16",
+      "name": "ViT-B/16 (Vision Transformer)",
+      "task": "binary_classification",
+      "parameters": 85799425,
+      "model_size_mb": 327.35,
+      "median_cpu_latency_ms": 717.68,
+      "accuracy": 0.8404,
+      "precision": 0.9589,
+      "recall": 0.7216,
+      "f1_score": 0.8235,
+      "auc_roc": 0.9333,
+      "confusion_matrix": [
+        [
+          88,
+          3
+        ],
+        [
+          27,
+          70
+        ]
+      ],
+      "weights_path": "C:\\Users\\Hii\\Documents\\infra-scan\\backend\\ml\\models\\vit_b_16.pt",
+      "dataset_version": "SDNET2018+METU_v1.0"
+    }
+  ]
+}

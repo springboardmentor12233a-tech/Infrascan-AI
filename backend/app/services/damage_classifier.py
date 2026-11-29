@@ -191,7 +191,35 @@ def detect_multi_class_damage(
             "boxes": boxes
         })
 
-    # 7. Delamination Indicators (sub-surface hollow voids causing surface bulging/flaking)
+    # 7. Surface Deformation (buckling, rutting, heave, depressions)
+    # Detects elevation and planar distortion via low-frequency directional gradient fields
+    sobel_y = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=7)
+    sobel_y_abs = np.uint8(np.clip(np.abs(sobel_y), 0, 255))
+    deform_blur = cv2.GaussianBlur(sobel_y_abs, (31, 31), 0)
+    _, deform_thresh = cv2.threshold(deform_blur, 40, 255, cv2.THRESH_BINARY)
+    deform_cnts, _ = cv2.findContours(deform_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    deform_boxes = []
+    for c in deform_cnts:
+        area = cv2.contourArea(c)
+        if area > (total_pixels * 0.04):
+            bx, by, bw, bh = cv2.boundingRect(c)
+            aspect = float(bw) / (bh + 1e-4)
+            if aspect > 1.8 or aspect < 0.55:  # Elongated rutting / buckling bands
+                deform_boxes.append({
+                    "xmin": bx, "ymin": by, "xmax": bx + bw, "ymax": by + bh,
+                    "label": "Surface Deformation",
+                    "confidence": round(float(min(0.88, 0.45 + (area / total_pixels) * 2.0)), 2)
+                })
+    if deform_boxes:
+        conf = max(b["confidence"] for b in deform_boxes)
+        detected.append({
+            "damage_type": "Surface Deformation",
+            "confidence": conf,
+            "severity": "Moderate" if len(deform_boxes) == 1 else "Severe",
+            "boxes": deform_boxes[:4]
+        })
+
+    # 8. Delamination Indicators (sub-surface hollow voids causing surface bulging/flaking)
     blur_large = cv2.GaussianBlur(gray, (25, 25), 0)
     local_dev = cv2.absdiff(gray, blur_large)
     low_dev_mask = (local_dev < 4).astype(np.uint8) * 255

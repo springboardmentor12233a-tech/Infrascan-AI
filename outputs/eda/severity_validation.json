@@ -1,0 +1,123 @@
+{
+  "dataset_path": "C:\\Users\\Hii\\Documents\\infra-scan\\backend\\ml\\data\\expert_severity_ground_truth.csv",
+  "sample_count": 20,
+  "overall_accuracy": 0.85,
+  "macro_f1": 0.8586,
+  "weighted_f1": 0.8471,
+  "severity_labels": [
+    "No Visible Damage",
+    "Minor",
+    "Moderate",
+    "Severe",
+    "Critical / Requires Urgent Engineering Review"
+  ],
+  "confusion_matrix": [
+    [
+      4,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      2,
+      0,
+      2
+    ],
+    [
+      0,
+      0,
+      0,
+      3,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      5
+    ]
+  ],
+  "classification_report": {
+    "No Visible Damage": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 4.0
+    },
+    "Minor": {
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1-score": 0.8571428571428571,
+      "support": 4.0
+    },
+    "Moderate": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1-score": 0.6666666666666666,
+      "support": 4.0
+    },
+    "Severe": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 3.0
+    },
+    "Critical / Requires Urgent Engineering Review": {
+      "precision": 0.625,
+      "recall": 1.0,
+      "f1-score": 0.7692307692307693,
+      "support": 5.0
+    },
+    "accuracy": 0.85,
+    "macro avg": {
+      "precision": 0.925,
+      "recall": 0.85,
+      "f1-score": 0.8586080586080586,
+      "support": 20.0
+    },
+    "weighted avg": {
+      "precision": 0.90625,
+      "recall": 0.85,
+      "f1-score": 0.8470695970695971,
+      "support": 20.0
+    }
+  },
+  "sample_evaluations": [
+    {
+      "ground_truth": "No Visible Damage",
+      "predicted": "No Visible Damage",
+      "explanation": "No crack or surface defects detected during automated vision assessment."
+    },
+    {
+      "ground_truth": "No Visible Damage",
+      "predicted": "No Visible Damage",
+      "explanation": "No crack or surface defects detected during automated vision assessment."
+    },
+    {
+      "ground_truth": "Minor",
+      "predicted": "Minor",
+      "explanation": "Crack aperture (0.30 mm) exceeds minor threshold (0.2 mm)"
+    },
+    {
+      "ground_truth": "Minor",
+      "predicted": "Critical / Requires Urgent Engineering Review",
+      "explanation": "Defect 'Potholes' triggers minimum severity tier: Minor | Defect 'Potholes' is classified as an urgent hazard for Road structures."
+    },
+    {
+      "ground_truth": "Minor",
+      "predicted": "Minor",
+      "explanation": "Defect 'Surface Corrosion' triggers minimum severity tier: Minor"
+    }
+  ]
+}

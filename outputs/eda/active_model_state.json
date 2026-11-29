@@ -1,0 +1,9 @@
+{
+  "model_id": "mobilenet_v3_small",
+  "name": "Mobilenet V3 Small",
+  "weights_path": "C:\\Users\\Hii\\Documents\\infra-scan\\backend\\ml\\models\\mobilenet_v3_small.pt",
+  "architecture_key": "mobilenet_v3_small",
+  "backend_type": "torch",
+  "status": "Production",
+  "deployed_at": "2026-11-29T21:12:23.103245"
+}

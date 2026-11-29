@@ -68,6 +68,7 @@ class InspectionImage(Base):
     has_crack: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     confidence_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     severity_level: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    severity_explanation: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
     # Crack Segmentation, Morphology & Geometry Measurements
     crack_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -82,7 +83,10 @@ class InspectionImage(Base):
     crack_area_mm2: Mapped[float | None] = mapped_column(Float, nullable=True)
     orientation_deg: Mapped[float | None] = mapped_column(Float, nullable=True)
     branching_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    calibration_mm_per_px: Mapped[float | None] = mapped_column(Float, default=0.2, nullable=True)
+    is_calibrated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    calibration_method: Mapped[str] = mapped_column(String(50), default="uncalibrated", nullable=False)
+    calibration_mm_per_px: Mapped[float | None] = mapped_column(Float, default=None, nullable=True)
+    calibration_uncertainty_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     bounding_boxes: Mapped[str | None] = mapped_column(String(2000), nullable=True)  # JSON-serialized boxes
     damage_types: Mapped[str | None] = mapped_column(String(2000), nullable=True)    # JSON-serialized multi-class damage
     risk_score: Mapped[float | None] = mapped_column(Float, nullable=True)            # Overall damage risk score (0-100)

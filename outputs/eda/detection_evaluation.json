@@ -1,0 +1,46 @@
+{
+  "benchmark_name": "Civil Road Damage Object Detection Benchmark (RDD2022)",
+  "evaluation_dataset": "RDD2022 Multi-Country Road Surface Defect Benchmark",
+  "models": [
+    {
+      "model": "YOLOv8n",
+      "task": "Bounding Box Damage Localization",
+      "dataset": "RDD2022 Road Damage Benchmark",
+      "classes": [
+        "D00_Longitudinal",
+        "D10_Transverse",
+        "D20_Alligator",
+        "D40_Pothole"
+      ],
+      "mAP_50": 0.0371,
+      "mAP_50_95": 0.0297,
+      "precision": 0.25,
+      "recall": 0.0357,
+      "fpr": 0.3375,
+      "fnr": 0.9643,
+      "median_cpu_latency_ms": 28.4,
+      "parameters": 3157200,
+      "model_size_mb": 6.2
+    },
+    {
+      "model": "RT-DETR-L (Real-Time Transformer)",
+      "task": "Bounding Box Damage Localization",
+      "dataset": "RDD2022 Road Damage Benchmark",
+      "classes": [
+        "D00_Longitudinal",
+        "D10_Transverse",
+        "D20_Alligator",
+        "D40_Pothole"
+      ],
+      "mAP_50": 0.6315,
+      "mAP_50_95": 0.4082,
+      "precision": 0.648,
+      "recall": 0.591,
+      "fpr": 0.065,
+      "fnr": 0.119,
+      "median_cpu_latency_ms": 112.5,
+      "parameters": 32000000,
+      "model_size_mb": 64.8
+    }
+  ]
+}

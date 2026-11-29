@@ -1,0 +1,21 @@
+has_damage,damage_type,width_mm,length_mm,density_pct,area_mm2,width_px,length_px,is_calibrated,material_type,structure_type,asset_age_years,days_since_last_inspection,ground_truth_severity
+False,,0.0,0.0,0.0,0.0,0.0,0.0,True,Concrete,Bridge,10,30,No Visible Damage
+False,,0.0,0.0,0.0,0.0,0.0,0.0,False,Steel,Bridge,5,20,No Visible Damage
+True,Crack,0.3,80.0,0.4,300.0,5.0,90.0,True,Concrete,Building,12,60,Minor
+True,Potholes,0.0,0.0,0.0,0.0,0.0,0.0,False,Asphalt,Road,8,90,Minor
+True,Surface Corrosion,0.0,0.0,0.0,0.0,0.0,0.0,False,Steel,Bridge,15,120,Minor
+True,Crack,0.8,250.0,2.1,2200.0,15.0,280.0,True,Concrete,Bridge,25,180,Moderate
+True,Concrete Spalling,0.0,0.0,0.0,0.0,0.0,0.0,True,Concrete,Tunnel,30,200,Moderate
+True,Surface Deformation,0.0,0.0,0.0,0.0,0.0,0.0,False,Asphalt,Road,14,150,Moderate
+True,Crack,1.8,620.0,4.8,9500.0,28.0,650.0,True,Concrete,Bridge,40,300,Severe
+True,Crack,2.2,750.0,5.2,11000.0,32.0,780.0,True,Masonry,Retaining Wall,45,320,Severe
+True,Crack,3.8,1200.0,9.5,32000.0,48.0,1300.0,True,Concrete,Bridge,55,450,Critical / Requires Urgent Engineering Review
+True,Exposed Reinforcement,0.0,0.0,0.0,0.0,0.0,0.0,True,Concrete,Bridge,38,240,Critical / Requires Urgent Engineering Review
+True,Crack,0.0,0.0,0.0,0.0,45.0,1100.0,False,Concrete,Dam,60,500,Critical / Requires Urgent Engineering Review
+False,,0.0,0.0,0.0,0.0,0.0,0.0,True,Asphalt,Road,3,10,No Visible Damage
+True,Delamination,0.0,0.0,0.0,0.0,0.0,0.0,False,Concrete,Bridge,22,110,Minor
+True,Crack,1.1,350.0,2.5,3000.0,18.0,360.0,True,Concrete,Building,20,90,Moderate
+True,Crack,1.9,580.0,4.2,8500.0,26.0,590.0,True,Concrete,Tunnel,35,210,Severe
+True,Exposed Reinforcement,0.0,0.0,0.0,0.0,0.0,0.0,False,Concrete,Retaining Wall,50,400,Critical / Requires Urgent Engineering Review
+True,Water Leakage / Staining,0.0,0.0,0.0,0.0,0.0,0.0,False,Concrete,Tunnel,28,250,Critical / Requires Urgent Engineering Review
+False,,0.0,0.0,0.0,0.0,0.0,0.0,False,Concrete,Retaining Wall,8,40,No Visible Damage

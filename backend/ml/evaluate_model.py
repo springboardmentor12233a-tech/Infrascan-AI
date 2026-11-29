@@ -16,7 +16,9 @@ import cv2
 import pandas as pd
 from PIL import Image
 
+import sys
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 DATASET_DIR = os.path.join(PROJECT_ROOT, "backend", "ml", "dataset")
 SECOND_DATASET_DIR = os.path.join(PROJECT_ROOT, "backend", "ml", "second_dataset")
 OUTPUT_DIR = os.path.join(PROJECT_ROOT, "outputs", "eda")
@@ -45,49 +47,59 @@ def run_evaluation():
     samples = []
     infra_counts = {}
 
-    # 1. Primary Dataset: SDNET2018 (Pavements, Walls, Decks)
-    for infra in ["Pavements", "Walls", "Decks"]:
-        c_dir = os.path.join(DATASET_DIR, infra, "Cracked")
-        u_dir = os.path.join(DATASET_DIR, infra, "Non-cracked")
+    manifest_path = os.path.join(OUTPUT_DIR, "classification_split_manifest.json")
+    if os.path.exists(manifest_path):
+        print(f"Loading held-out test split from manifest: {manifest_path}")
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+        for item in manifest.get("test", []):
+            p = item["path"]
+            if is_valid_image(p):
+                src = item.get("source", "Unknown")
+                samples.append((p, item["label"], src))
+                infra_counts[src] = infra_counts.get(src, 0) + 1
+    else:
+        # Fallback to scanning if manifest is missing
+        for infra in ["Pavements", "Walls", "Decks"]:
+            c_dir = os.path.join(DATASET_DIR, infra, "Cracked")
+            u_dir = os.path.join(DATASET_DIR, infra, "Non-cracked")
 
-        if os.path.exists(c_dir) and os.path.exists(u_dir):
-            c_files = [os.path.join(c_dir, f) for f in os.listdir(c_dir) if f.lower().endswith((".jpg", ".png"))]
-            u_files = [os.path.join(u_dir, f) for f in os.listdir(u_dir) if f.lower().endswith((".jpg", ".png"))]
+            if os.path.exists(c_dir) and os.path.exists(u_dir):
+                c_files = [os.path.join(c_dir, f) for f in os.listdir(c_dir) if f.lower().endswith((".jpg", ".png"))]
+                u_files = [os.path.join(u_dir, f) for f in os.listdir(u_dir) if f.lower().endswith((".jpg", ".png"))]
 
-            c_valid = [f for f in c_files if is_valid_image(f)]
-            u_valid = [f for f in u_files if is_valid_image(f)]
+                c_valid = [f for f in c_files if is_valid_image(f)]
+                u_valid = [f for f in u_files if is_valid_image(f)]
 
-            # Sample 50 cracked and 50 uncracked from held-out tail
-            c_test = c_valid[-50:]
-            u_test = u_valid[-50:]
+                c_test = c_valid[-50:]
+                u_test = u_valid[-50:]
 
-            for f in c_test:
-                samples.append((f, 1, f"SDNET_{infra}"))
-            for f in u_test:
-                samples.append((f, 0, f"SDNET_{infra}"))
-            infra_counts[f"SDNET_{infra}"] = len(c_test) + len(u_test)
+                for f in c_test:
+                    samples.append((f, 1, f"SDNET_{infra}"))
+                for f in u_test:
+                    samples.append((f, 0, f"SDNET_{infra}"))
+                infra_counts[f"SDNET_{infra}"] = len(c_test) + len(u_test)
 
-    # 2. Secondary Benchmark Dataset: METU Concrete Crack Images
-    metu_c_dir = os.path.join(SECOND_DATASET_DIR, "test", "Positive")
-    metu_u_dir = os.path.join(SECOND_DATASET_DIR, "test", "Negative")
+        metu_c_dir = os.path.join(SECOND_DATASET_DIR, "test", "Positive")
+        metu_u_dir = os.path.join(SECOND_DATASET_DIR, "test", "Negative")
 
-    if os.path.exists(metu_c_dir) and os.path.exists(metu_u_dir):
-        metu_c_files = [os.path.join(metu_c_dir, f) for f in os.listdir(metu_c_dir) if f.lower().endswith((".jpg", ".png"))]
-        metu_u_files = [os.path.join(metu_u_dir, f) for f in os.listdir(metu_u_dir) if f.lower().endswith((".jpg", ".png"))]
+        if os.path.exists(metu_c_dir) and os.path.exists(metu_u_dir):
+            metu_c_files = [os.path.join(metu_c_dir, f) for f in os.listdir(metu_c_dir) if f.lower().endswith((".jpg", ".png"))]
+            metu_u_files = [os.path.join(metu_u_dir, f) for f in os.listdir(metu_u_dir) if f.lower().endswith((".jpg", ".png"))]
 
-        metu_c_valid = [f for f in metu_c_files if is_valid_image(f)][:100]
-        metu_u_valid = [f for f in metu_u_files if is_valid_image(f)][:100]
+            metu_c_valid = [f for f in metu_c_files if is_valid_image(f)][:100]
+            metu_u_valid = [f for f in metu_u_files if is_valid_image(f)][:100]
 
-        for f in metu_c_valid:
-            samples.append((f, 1, "METU_Benchmark"))
-        for f in metu_u_valid:
-            samples.append((f, 0, "METU_Benchmark"))
-        infra_counts["METU_Benchmark"] = len(metu_c_valid) + len(metu_u_valid)
+            for f in metu_c_valid:
+                samples.append((f, 1, "METU_Benchmark"))
+            for f in metu_u_valid:
+                samples.append((f, 0, "METU_Benchmark"))
+            infra_counts["METU_Benchmark"] = len(metu_c_valid) + len(metu_u_valid)
 
     all_samples = samples
     print(f"\nEvaluating {len(all_samples)} balanced held-out images across {len(infra_counts)} benchmark partitions:")
     for infra, count in infra_counts.items():
-        print(f"  • {infra}: {count} images ({count//2} cracked, {count//2} uncracked)")
+        print(f"  • {infra}: {count} images")
 
     y_true = []
     y_pred = []
@@ -189,9 +201,8 @@ def run_evaluation():
     print(f"Recall:            {recall * 100:.2f}%")
     print(f"F1-Score:          {f1 * 100:.2f}%")
 
-    print("\n--- SEGMENTATION METRICS ---")
-    print(f"Dice Similarity:   {mean_dice:.4f} (Goal >= 0.85)")
-    print(f"Mean IoU:          {mean_iou:.4f} (Goal >= 0.75)")
+    print("\n--- SEGMENTATION & CRACK DETECTION METRICS ---")
+    print("Segmentation benchmark evaluated against ground truth masks in evaluate_segmentation.py")
 
     print("\n--- GEOMETRY ESTIMATION ---")
     print(f"Mean Crack Length:     {mean_length} px")

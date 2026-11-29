@@ -61,3 +61,14 @@ yarn-error.log*
 .coverage
 htmlcov/
 *.log
+
+# ── Large ML Checkpoints & Training Runs ─────────────────────────────────────
+runs/
+backend/yolov8n.pt
+backend/ml/models/mobilenet_v3_small.pt
+backend/ml/models/efficientnet_b0.pt
+backend/ml/models/resnet50.pt
+backend/ml/models/convnext_tiny.pt
+backend/ml/models/vit_b_16.pt
+backend/ml/models/yolov8n.pt
+*.pth

@@ -10,8 +10,32 @@ from app.models.infrastructure_asset import InfrastructureAsset
 from app.models.inspection import Inspection, InspectionStatus
 from app.models.inspection_image import InspectionImage
 
-SEVERITY_SCORE = {"Critical": 100, "High": 75, "Medium": 50, "Low": 25, "None": 0}
-DAMAGE_TYPE_BONUS = {"Crack": 20, "Corrosion/Rust": 15, "Spalling": 18, "Efflorescence": 8, "Delamination": 12}
+SEVERITY_SCORE = {
+    "Critical / Requires Urgent Engineering Review": 100,
+    "Critical": 100,
+    "Severe": 80,
+    "High": 75,
+    "Moderate": 50,
+    "Medium": 50,
+    "Minor": 25,
+    "Low": 25,
+    "No Visible Damage": 0,
+    "None": 0
+}
+DAMAGE_TYPE_BONUS = {
+    "Crack": 20,
+    "Corrosion/Rust": 15,
+    "Surface Corrosion": 15,
+    "Concrete Spalling": 18,
+    "Spalling": 18,
+    "Exposed Reinforcement": 25,
+    "Potholes": 12,
+    "Surface Deformation": 14,
+    "Efflorescence": 8,
+    "Water Leakage / Staining": 8,
+    "Delamination": 12,
+    "Material Erosion": 8
+}
 
 def get_maintenance_queue(db: Session) -> List[Dict[str, Any]]:
     """
@@ -84,10 +108,10 @@ def get_maintenance_queue(db: Session) -> List[Dict[str, Any]]:
         
         if risk_score >= 75:
             priority = "Critical"
-            action = "Immediate structural intervention required"
+            action = "Qualified engineering review required immediately (decision-support notification)"
         elif risk_score >= 55:
             priority = "High"
-            action = "Schedule repair within 30 days"
+            action = "Engineering assessment recommended within 30 days"
         elif risk_score >= 35:
             priority = "Medium"
             action = "Plan maintenance within 90 days"
