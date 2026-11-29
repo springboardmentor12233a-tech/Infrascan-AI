@@ -11,42 +11,36 @@ Features:
 import io
 import json
 import logging
+from pathlib import Path
 from typing import Dict, Any, List, Tuple
 import numpy as np
 import cv2
 from PIL import Image
 
+from app.config import settings
+
 logger = logging.getLogger(__name__)
 
-# Category colors for defect overlays (BGR for OpenCV)
-BOX_COLORS = {
-    "Crack": (68, 68, 239),                    # Red
-    "Concrete Spalling": (22, 115, 249),       # Orange
-    "Surface Corrosion": (6, 119, 217),        # Amber
-    "Exposed Reinforcement": (247, 85, 168),   # Purple
-    "Potholes": (8, 179, 234),                 # Yellow
-    "Water Leakage / Staining": (212, 182, 6), # Cyan
-    "Delamination": (166, 184, 20),            # Teal
-    "Material Erosion": (175, 163, 156),       # Gray
-}
+# Global cached ONNX runtime session for U-Net
+_unet_session = None
 
 
-def segment_crack(image_bytes: bytes, has_crack: bool = True) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Produces a binary segmentation mask (255=crack, 0=background)
-    and an RGB visual overlay highlighting detected crack boundaries.
-    """
-    with Image.open(io.BytesIO(image_bytes)) as pil_img:
-        pil_img = pil_img.convert("RGB")
-        img_np = np.array(pil_img)
+def get_unet_session():
+    global _unet_session
+    if _unet_session is None:
+        model_path = Path(__file__).resolve().parent.parent.parent / "ml" / "models" / "unet_crack_seg.onnx"
+        if model_path.exists():
+            try:
+                import onnxruntime as ort
+                _unet_session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+                logger.info("Initialized U-Net ONNX segmentation session from %s", model_path)
+            except Exception as e:
+                logger.warning("Could not initialize U-Net ONNX session: %s", e)
+                _unet_session = None
+    return _unet_session
 
-    h, w = img_np.shape[:2]
 
-    if not has_crack:
-        mask = np.zeros((h, w), dtype=np.uint8)
-        overlay = img_np.copy()
-        return mask, overlay
-
+def segment_crack_morphological(img_np: np.ndarray) -> np.ndarray:
     gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY)
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
     clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
@@ -80,6 +74,65 @@ def segment_crack(image_bytes: bytes, has_crack: bool = True) -> Tuple[np.ndarra
     # Connect nearby disjoint fractures
     kernel_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
     clean_mask = cv2.morphologyEx(clean_mask, cv2.MORPH_CLOSE, kernel_close)
+    return clean_mask
+
+
+def segment_crack_unet(img_np: np.ndarray) -> np.ndarray:
+    session = get_unet_session()
+    if session is None:
+        raise RuntimeError("U-Net model session is unavailable")
+
+    orig_h, orig_w = img_np.shape[:2]
+    resized = cv2.resize(img_np, (256, 256), interpolation=cv2.INTER_LINEAR)
+    inp = (resized.astype(np.float32) / 255.0).transpose(2, 0, 1)[np.newaxis, ...]
+    out = session.run(None, {session.get_inputs()[0].name: inp})[0]
+    prob = 1.0 / (1.0 + np.exp(-out[0, 0]))
+    mask_256 = (prob > 0.5).astype(np.uint8) * 255
+    mask = cv2.resize(mask_256, (orig_w, orig_h), interpolation=cv2.INTER_NEAREST)
+    return mask
+
+# Category colors for defect overlays (BGR for OpenCV)
+BOX_COLORS = {
+    "Crack": (68, 68, 239),                    # Red
+    "Concrete Spalling": (22, 115, 249),       # Orange
+    "Surface Corrosion": (6, 119, 217),        # Amber
+    "Exposed Reinforcement": (247, 85, 168),   # Purple
+    "Potholes": (8, 179, 234),                 # Yellow
+    "Water Leakage / Staining": (212, 182, 6), # Cyan
+    "Delamination": (166, 184, 20),            # Teal
+    "Material Erosion": (175, 163, 156),       # Gray
+}
+
+
+def segment_crack(image_bytes: bytes, has_crack: bool = True) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Produces a binary segmentation mask (255=crack, 0=background)
+    and an RGB visual overlay highlighting detected crack boundaries.
+    Uses U-Net (ONNX) when SEGMENTATION_BACKEND == "unet", falling back
+    to multi-directional morphological filtering if unavailable or configured.
+    """
+    with Image.open(io.BytesIO(image_bytes)) as pil_img:
+        pil_img = pil_img.convert("RGB")
+        img_np = np.array(pil_img)
+
+    h, w = img_np.shape[:2]
+
+    if not has_crack:
+        mask = np.zeros((h, w), dtype=np.uint8)
+        overlay = img_np.copy()
+        return mask, overlay
+
+    backend = getattr(settings, "SEGMENTATION_BACKEND", "unet").lower()
+    clean_mask = None
+    if backend == "unet":
+        try:
+            clean_mask = segment_crack_unet(img_np)
+        except Exception as e:
+            logger.warning(f"U-Net segmentation failed: {e}. Falling back to morphological.")
+            clean_mask = None
+
+    if clean_mask is None:
+        clean_mask = segment_crack_morphological(img_np)
 
     # Create visual overlay: highlight cracks in vivid Crimson (#ef4444)
     overlay = img_np.copy()

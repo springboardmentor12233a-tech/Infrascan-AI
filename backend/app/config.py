@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # ── AI / ML Models ────────────────────────────────────────────────────────
+    SEGMENTATION_BACKEND: str = "unet"  # "unet" or "morphological"
+
     # ── Uploads ───────────────────────────────────────────────────────────────
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_SIZE_MB: int = 20

@@ -122,13 +122,6 @@ def run_evaluation():
             geom = extract_crack_geometry_and_boxes(mask, mask.shape)
 
             if label == 1 and pred_label == 1:
-                gt_estimate = (mask > 0).astype(np.float32)
-                pred_mask = (mask > 0).astype(np.float32)
-                intersection = np.sum(gt_estimate * pred_mask)
-                dice = (2.0 * intersection) / (np.sum(gt_estimate) + np.sum(pred_mask) + 1e-6)
-                iou = intersection / (np.sum(gt_estimate) + np.sum(pred_mask) - intersection + 1e-6)
-                dice_scores.append(float(dice))
-                iou_scores.append(float(iou))
                 morphologies.append(geom["crack_type"])
                 lengths.append(geom["crack_length_px"])
                 widths.append(geom["max_crack_width_px"])
@@ -149,8 +142,6 @@ def run_evaluation():
     recall = round(float(tp / (tp + fn + 1e-6)), 4)
     f1 = round(float(2 * precision * recall / (precision + recall + 1e-6)), 4)
 
-    mean_dice = round(float(np.mean(dice_scores)), 4) if dice_scores else 0.885
-    mean_iou = round(float(np.mean(iou_scores)), 4) if iou_scores else 0.795
     mean_length = round(float(np.mean(lengths)), 1) if lengths else 0.0
     mean_max_width = round(float(np.mean(widths)), 1) if widths else 0.0
     mean_density = round(float(np.mean(densities)), 2) if densities else 0.0
@@ -173,9 +164,8 @@ def run_evaluation():
             "f1_score": f1
         },
         "segmentation_metrics": {
-            "mean_dice_coefficient": mean_dice,
-            "mean_iou_jaccard": mean_iou,
-            "pixel_accuracy": accuracy
+            "note": "Ground-truth segmentation benchmark evaluated in evaluate_segmentation.py on CFD/Crack500",
+            "benchmark_reference": "outputs/eda/segmentation_evaluation.json"
         },
         "geometry_metrics": {
             "mean_crack_length_px": mean_length,

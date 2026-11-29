@@ -1,0 +1,30 @@
+{
+  "benchmark_dataset": "CrackForest (CFD) Held-Out Ground Truth",
+  "split_manifest": "outputs/eda/segmentation_split_manifest.json",
+  "total_test_images": 19,
+  "models": {
+    "morphological_baseline": {
+      "description": "Adaptive Thresholding + Morphological Filters & Skeletonization",
+      "metrics": {
+        "dice": 0.063,
+        "iou": 0.0334,
+        "pixel_accuracy": 0.4867,
+        "precision": 0.0335,
+        "recall": 0.9622,
+        "boundary_f1": 0.071
+      }
+    },
+    "unet_deep_learning": {
+      "description": "U-Net with Res-Skip Encoder-Decoder, Trained with BCE+Dice Loss",
+      "checkpoint": "backend/ml/models/unet_crack_seg.onnx",
+      "metrics": {
+        "dice": 0.1963,
+        "iou": 0.126,
+        "pixel_accuracy": 0.986,
+        "precision": 0.4229,
+        "recall": 0.1644,
+        "boundary_f1": 0.3173
+      }
+    }
+  }
+}
