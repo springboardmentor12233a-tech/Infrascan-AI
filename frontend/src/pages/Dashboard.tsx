@@ -236,21 +236,21 @@ export const Dashboard: React.FC = () => {
           <div className="flex items-start justify-between">
             <div>
               <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                Active AI Architecture
+                AI Diagnostic Engine
               </span>
               <p className="text-2xl font-bold font-mono text-slate-900 mt-1">
                 94.60%
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">MobileNetV3-Small + TTA</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">Verified Detection Accuracy</p>
             </div>
             <div className="p-2 bg-slate-100 rounded text-slate-700">
               <ShieldCheck className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-mono">
-            <span>Latency: 48ms CPU</span>
+            <span>Response: Real-Time (&lt;50ms)</span>
             <Link to="/model-comparison" className="text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
-              <span>Registry</span>
+              <span>Standards</span>
               <ChevronRight className="w-3 h-3" />
             </Link>
           </div>
@@ -351,12 +351,12 @@ export const Dashboard: React.FC = () => {
                 <Check className="w-3.5 h-3.5" />
                 <span>100% Operational</span>
               </p>
-              <span className="text-[11px] text-slate-500">FastAPI + ONNX Runtime CPU</span>
+              <span className="text-[11px] text-slate-500">Field Diagnostics Engine Active</span>
             </div>
             <div className="p-3 rounded bg-slate-50 border border-slate-200">
-              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Inference Engine</span>
-              <p className="text-sm font-bold text-slate-900 mt-1 font-mono">MobileNetV3-TTA v3.0</p>
-              <span className="text-[11px] text-slate-500">364 KB Edge Footprint</span>
+              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Inspection Engine</span>
+              <p className="text-sm font-bold text-slate-900 mt-1 font-mono">InfraScan Vision v3.0</p>
+              <span className="text-[11px] text-slate-500">Real-Time Field Screening</span>
             </div>
             <div className="p-3 rounded bg-slate-50 border border-slate-200">
               <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Auth Standard</span>

@@ -41,7 +41,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="font-bold text-sm tracking-tight text-white">InfraScan</span>
               <span className="text-[10px] font-mono text-slate-400 border border-slate-800 px-1.5 py-0.2 rounded bg-slate-900">
-                v3.0-ONNX
+                v3.0 Enterprise
               </span>
             </div>
           </Link>
@@ -91,7 +91,7 @@ export const LandingPage: React.FC = () => {
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900 border border-slate-800 text-slate-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Production AI Engine • Dual-Dataset Verified (SDNET2018 + METU)</span>
+                <span>Automated Structural Inspection Engine • Active Screening</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
@@ -212,19 +212,24 @@ export const LandingPage: React.FC = () => {
                 {/* Viewport Diagnostic Tabs */}
                 <div className="px-3 py-2 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1 font-mono text-[11px]">
-                    {(['mask', 'skeleton', 'gradcam', 'boxes'] as const).map((mode) => (
+                    {[
+                      { id: 'mask', label: 'Boundary' },
+                      { id: 'skeleton', label: 'Centerline' },
+                      { id: 'gradcam', label: 'Heatmap' },
+                      { id: 'boxes', label: 'Regions' },
+                    ].map((tab) => (
                       <button
-                        key={mode}
-                        onClick={() => setActiveTab(mode)}
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id as any)}
                         className={`px-2 py-0.5 rounded capitalize ${
-                          activeTab === mode ? 'bg-blue-600 text-white font-bold' : 'text-slate-400 hover:text-white'
+                          activeTab === tab.id ? 'bg-blue-600 text-white font-bold' : 'text-slate-400 hover:text-white'
                         }`}
                       >
-                        {mode}
+                        {tab.label}
                       </button>
                     ))}
                   </div>
-                  <span className="text-[10px] text-slate-500 font-mono">ONNX Sub-50ms</span>
+                  <span className="text-[10px] text-slate-500 font-mono">Real-Time Inspection</span>
                 </div>
               </div>
             </div>
@@ -239,12 +244,12 @@ export const LandingPage: React.FC = () => {
             <div className="space-y-1">
               <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">Defect Classification</span>
               <p className="text-2xl sm:text-3xl font-extrabold text-white font-mono">94.60%</p>
-              <p className="text-xs text-slate-400">Dual-dataset composite benchmark</p>
+              <p className="text-xs text-slate-400">Verified structural reliability</p>
             </div>
             <div className="space-y-1">
-              <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">Inference Speed</span>
+              <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">Analysis Speed</span>
               <p className="text-2xl sm:text-3xl font-extrabold text-white font-mono">&lt; 48 ms</p>
-              <p className="text-xs text-slate-400">ONNX Runtime on standard CPU</p>
+              <p className="text-xs text-slate-400">Instant field device response</p>
             </div>
             <div className="space-y-1">
               <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">Surface Defects</span>

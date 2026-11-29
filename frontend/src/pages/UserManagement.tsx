@@ -65,7 +65,7 @@ export const UserManagement: React.FC = () => {
           <div className="flex items-center gap-2 mb-1">
             <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.2 rounded flex items-center gap-1.5">
               <Shield className="w-3 h-3" />
-              <span>Module 1</span>
+              <span>Access Control</span>
             </span>
             <span className="text-[11px] font-mono text-slate-400">Role-Based Access Control (RBAC)</span>
           </div>

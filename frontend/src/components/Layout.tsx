@@ -107,16 +107,16 @@ export const Layout: React.FC = () => {
     if (path.startsWith('/assets/')) return { title: 'Asset Specifications & History', category: 'Asset Dossier' };
     if (path.startsWith('/inspections/')) return { title: 'Inspection Workspace & Diagnostics', category: 'Field Studio' };
     if (path === '/maintenance') return { title: 'Maintenance Priority & Work Orders', category: 'Operations' };
-    if (path === '/model-comparison') return { title: 'AI Model Registry & Benchmark', category: 'Deep Learning' };
-    if (path === '/admin/users') return { title: 'User & Role Management', category: 'Security' };
+    if (path === '/model-comparison') return { title: 'Inspection Engine & Verification Standards', category: 'Inspection Standards' };
+    if (path === '/admin/users') return { title: 'User & Access Directory', category: 'Administration' };
     return { title: 'Civil Asset Management', category: 'InfraScan' };
   };
 
   const navLinks = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Operations Dashboard', icon: LayoutDashboard },
     { to: '/assets', label: 'Infrastructure Assets', icon: Building2 },
     { to: '/maintenance', label: 'Maintenance & Work Orders', icon: Wrench },
-    { to: '/model-comparison', label: 'AI Model Registry', icon: BarChart2 },
+    { to: '/model-comparison', label: 'Inspection Accuracy', icon: BarChart2 },
     ...(isAdmin ? [{ to: '/admin/users', label: 'User Roles & Access', icon: Users }] : []),
   ];
 
@@ -219,12 +219,12 @@ export const Layout: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-100 text-slate-700 border border-slate-200">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-              <span>MobileNetV3-TTA • 94.6%</span>
+              <span>AI Detection Engine • Operational</span>
             </div>
 
             <div className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-50 border border-slate-200">
               <Cpu className="w-3 h-3 text-slate-400" />
-              <span>48ms</span>
+              <span>Real-Time Speed</span>
             </div>
 
             {/* Notification Bell Dropdown */}

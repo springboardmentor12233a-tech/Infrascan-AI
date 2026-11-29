@@ -157,7 +157,7 @@ export const MaintenancePriority: React.FC = () => {
           <div className="flex items-center gap-2 mb-1">
             <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.2 rounded flex items-center gap-1.5">
               <Wrench className="w-3 h-3" />
-              <span>Module 16 & 17</span>
+              <span>Priority Planning</span>
             </span>
             <span className="text-[11px] font-mono text-slate-400">Algorithmic Risk Prioritization</span>
           </div>

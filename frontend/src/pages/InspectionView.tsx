@@ -769,13 +769,13 @@ export const InspectionView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span>Structural Diagnostics & Explainable AI (XAI)</span>
+                  <span>Surface Diagnostics & Visual Defect Inspector</span>
                   <span className="text-[10px] font-mono px-2 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
-                    Image ID #{previewImage.id}
+                    Image #{previewImage.id}
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Multi-modal vision engine: CLAHE, Sharpening, U-Net Crack Mask, Skeleton, Grad-CAM, Grad-CAM++, Saliency & Bounding Boxes.
+                  Surface filters, fracture boundaries, inspection heatmaps, and metric crack scale calibration.
                 </p>
               </div>
               <button
@@ -789,15 +789,15 @@ export const InspectionView: React.FC = () => {
             {/* Mode Selector Tabs (Preprocessing & XAI) */}
             <div className="space-y-1.5 bg-slate-50 p-2.5 rounded border border-slate-200">
               <div className="flex items-center gap-1 flex-wrap text-xs font-mono">
-                <span className="text-slate-500 uppercase text-[9px] tracking-wider font-bold pr-1">Preprocessing:</span>
+                <span className="text-slate-500 uppercase text-[9px] tracking-wider font-bold pr-1">Surface Filters:</span>
                 {[
                   { id: 'original', label: '1. Original' },
-                  { id: 'enhanced', label: '2. CLAHE Contrast' },
-                  { id: 'sharpen', label: '3. Sharpen' },
-                  { id: 'shadow_reduction', label: '4. Shadow Reduction' },
-                  { id: 'edge', label: '5. Canny Edges' },
-                  { id: 'texture', label: '6. Texture' },
-                  { id: 'roi', label: '7. Surface ROI' },
+                  { id: 'enhanced', label: '2. Contrast Boost' },
+                  { id: 'sharpen', label: '3. Sharp Detail' },
+                  { id: 'shadow_reduction', label: '4. Remove Shadows' },
+                  { id: 'edge', label: '5. Outline Edges' },
+                  { id: 'texture', label: '6. Surface Texture' },
+                  { id: 'roi', label: '7. Inspection Area' },
                 ].map((m) => (
                   <button
                     key={m.id}
@@ -814,14 +814,14 @@ export const InspectionView: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-1 flex-wrap text-xs font-mono pt-1 border-t border-slate-200/60">
-                <span className="text-slate-500 uppercase text-[9px] tracking-wider font-bold pr-1">AI & Explainability:</span>
+                <span className="text-slate-500 uppercase text-[9px] tracking-wider font-bold pr-1">Defect Overlays:</span>
                 {[
-                  { id: 'mask', label: 'U-Net Mask' },
-                  { id: 'skeleton', label: 'Skeleton Axis' },
+                  { id: 'mask', label: 'Fracture Boundary' },
+                  { id: 'skeleton', label: 'Crack Centerline' },
                   { id: 'boxes', label: 'Defect Boxes' },
-                  { id: 'gradcam', label: 'Grad-CAM' },
-                  { id: 'gradcam_plus', label: 'Grad-CAM++' },
-                  { id: 'saliency', label: 'Saliency Map' },
+                  { id: 'gradcam', label: 'Inspection Heatmap' },
+                  { id: 'gradcam_plus', label: 'Multi-Point Heatmap' },
+                  { id: 'saliency', label: 'Surface Attention' },
                 ].map((m) => (
                   <button
                     key={m.id}
