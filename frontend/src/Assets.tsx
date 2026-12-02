@@ -18,7 +18,7 @@ type Asset = {
   longitude: number | null
 }
 
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = 'http://127.0.0.1:8001'
 
 const defaultIcon = L.icon({
   iconUrl:
@@ -36,6 +36,9 @@ const defaultIcon = L.icon({
 function Assets() {
   const [name, setName] = useState('')
   const [type, setType] = useState('Bridge')
+  const [typeDropdownOpen, setTypeDropdownOpen] = useState(false)
+
+const assetTypes = ['Bridge', 'Road', 'Building', 'Other']
   const [location, setLocation] = useState('')
   const [latitude, setLatitude] = useState('')
   const [longitude, setLongitude] = useState('')
@@ -203,19 +206,43 @@ function Assets() {
             required
           />
 
-          <label>Asset Type</label>
-          <select
-            value={type}
-            onChange={(event) =>
-              setType(event.target.value)
-            }
-          >
-            <option>Bridge</option>
-            <option>Road</option>
-            <option>Building</option>
-            <option>Other</option>
-          </select>
+         <label>Asset Type</label>
 
+<div className="custom-asset-dropdown">
+  <button
+    type="button"
+    className="asset-dropdown-button"
+    onClick={() =>
+      setTypeDropdownOpen(!typeDropdownOpen)
+    }
+    aria-expanded={typeDropdownOpen}
+  >
+    {type}
+    <span>{typeDropdownOpen ? '▲' : '▼'}</span>
+  </button>
+
+  {typeDropdownOpen && (
+    <div className="asset-dropdown-options" role="listbox">
+      {assetTypes.map((assetType) => (
+        <button
+          type="button"
+          key={assetType}
+          className={`asset-dropdown-option ${
+            type === assetType ? 'selected' : ''
+          }`}
+          onClick={() => {
+            setType(assetType)
+            setTypeDropdownOpen(false)
+          }}
+          role="option"
+          aria-selected={type === assetType}
+        >
+          {assetType}
+        </button>
+      ))}
+    </div>
+  )}
+</div>
           <label>Location</label>
           <input
             value={location}
@@ -343,3 +370,4 @@ function Assets() {
 }
 
 export default Assets
+

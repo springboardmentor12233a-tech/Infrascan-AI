@@ -38,25 +38,3 @@ Random sample images were displayed, and a bar chart was created to visualize th
 The initial EDA of SDNET2018 is complete. The dataset contains six classes representing cracked and uncracked deck, pavement, and wall surfaces. The class distribution is imbalanced, which should be considered when preparing and evaluating a classification model.
 
 Next step: Review dataset preparation and create appropriate training, validation, and test splits when required by the project workflow.
-7. Selected 8,000-Image Dataset Split
-
-The selected dataset contains 8,000 images across six classes.
-
-| Split | Number of Images |
-|---|---:|
-| Training | 5,598 |
-| Validation | 1,196 |
-| Testing | 1,206 |
-| Total | 8,000 |
-
-Class folders:
-- D_CD
-- D_UD
-- P_CP
-- P_UP
-- W_CW
-- W_UW
-
-The split is used for preliminary model development and evaluation.
-The HOG + SVM baseline achieved 35.07% test accuracy.
-This is a preliminary result, not the target accuracy of 99%.

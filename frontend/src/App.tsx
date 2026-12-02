@@ -1,8 +1,8 @@
-
 import { useState } from 'react'
 import Login from './Login'
 import Dashboard from './pages/Dashboard'
-import Assets from './Assets'
+import AdminDashboard from './pages/AdminDashboard'
+import Assets from './pages/Assets'
 import Results from './pages/Results'
 import './App.css'
 
@@ -13,34 +13,67 @@ type Asset = {
   location: string
 }
 
-const API_URL = 'http://127.0.0.1:8000'
+type BatchResult = {
+  fileName: string
+  result: string
+  success: boolean
+}
+
+const API_URL = 'http://127.0.0.1:8001'
 
 function App() {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [selectedAssetId, setSelectedAssetId] = useState('')
   const [selectedModel, setSelectedModel] = useState('cnn')
   const [assets, setAssets] = useState<Asset[]>([])
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
-  const [preview, setPreview] = useState('')
+  const [previews, setPreviews] = useState<string[]>([])
+  const [batchResults, setBatchResults] = useState<BatchResult[]>([])
   const [segmentationMask, setSegmentationMask] = useState('')
-  const [crackPixelPercentage, setCrackPixelPercentage] = useState<number | null>(null)
+  const [yoloAnnotatedImage, setYoloAnnotatedImage] = useState('')
+  const [crackPixelPercentage, setCrackPixelPercentage] =
+    useState<number | null>(null)
+
   const [showLogin, setShowLogin] = useState(true)
   const [showDashboard, setShowDashboard] = useState(false)
   const [showAssets, setShowAssets] = useState(false)
   const [showResults, setShowResults] = useState(false)
+  const [showAdminDashboard, setShowAdminDashboard] = useState(false)
   const [assessmentResult, setAssessmentResult] = useState('')
 
-  async function handleUpload(event: React.FormEvent<HTMLFormElement>) {
+  function clearSelectedFiles() {
+    previews.forEach(url => URL.revokeObjectURL(url))
+
+    setSelectedFiles([])
+    setPreviews([])
+    setBatchResults([])
+    setAssessmentResult('')
+    setSegmentationMask('')
+    setYoloAnnotatedImage('')
+    setCrackPixelPercentage(null)
+  }
+
+  function getPredictionEndpoint() {
+    switch (selectedModel) {
+      case 'vit':
+        return '/predict-vit'
+      case 'unet':
+        return '/predict-unet'
+      case 'yolo':
+        return '/predict-yolo'
+      default:
+        return '/predict-m3'
+    }
+  }
+
+  async function handleUpload(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault()
 
-    if (!selectedFile) {
-      setMessage('Please select an image first.')
-      return
-    }
-
-    if (!selectedAssetId) {
-      setMessage('Please select an infrastructure asset.')
+    if (selectedFiles.length === 0) {
+      setMessage('Please select at least one image.')
       return
     }
 
@@ -54,106 +87,268 @@ function App() {
     setLoading(true)
     setMessage('')
     setAssessmentResult('')
+    setBatchResults([])
     setSegmentationMask('')
+    setYoloAnnotatedImage('')
     setCrackPixelPercentage(null)
 
+    const results: BatchResult[] = []
+
     try {
-      const formData = new FormData()
-      formData.append('file', selectedFile)
-
-      let endpoint = 'predict-m3'
-      let url = ''
-
-      if (selectedModel === 'vit') {
-        endpoint = 'predict-vit'
-        url = `${API_URL}/${endpoint}?asset_id=${selectedAssetId}`
-      } else if (selectedModel === 'unet') {
-        endpoint = 'predict-unet'
-        url = `${API_URL}/${endpoint}`
-      } else {
-        url = `${API_URL}/${endpoint}?asset_id=${selectedAssetId}`
-      }
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'AI prediction failed.')
-      }
-
-      if (selectedModel === 'unet') {
-        setSegmentationMask(
-          `data:image/png;base64,${data.mask_base64}`
-        )
-
-        setCrackPixelPercentage(data.crack_pixel_percentage)
+      for (let index = 0; index < selectedFiles.length; index++) {
+        const file = selectedFiles[index]
 
         setMessage(
-          `U-Net segmentation completed. Crack pixels: ${data.crack_pixels}`
+          `Analyzing image ${index + 1} of ${selectedFiles.length}: ${file.name}`
         )
 
-        return
+        try {
+          const formData = new FormData()
+          formData.append('file', file)
+
+          const endpoint = getPredictionEndpoint()
+
+          const assetQuery = selectedAssetId
+            ? `?asset_id=${encodeURIComponent(selectedAssetId)}`
+            : ''
+
+          const response = await fetch(
+            `${API_URL}${endpoint}${assetQuery}`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+              body: formData,
+            }
+          )
+
+          const responseText = await response.text()
+
+          let data: any = {}
+
+          try {
+            data = responseText ? JSON.parse(responseText) : {}
+          } catch {
+            throw new Error(
+              'The server returned an invalid response.'
+            )
+          }
+
+          if (!response.ok) {
+            throw new Error(
+              data.detail ||
+              `Prediction failed with status ${response.status}.`
+            )
+          }
+
+          let resultText = ''
+
+          if (selectedModel === 'yolo') {
+            if (data.annotated_image_base64) {
+              setYoloAnnotatedImage(
+                `data:image/jpeg;base64,${data.annotated_image_base64}`
+              )
+            } else {
+              setYoloAnnotatedImage('')
+            }
+
+            resultText =
+              `${data.prediction ?? 'Prediction unavailable'} | ` +
+              `Detections: ${data.total_detections ?? 0} | ` +
+              `Confidence: ${data.confidence_percent ?? 0}%`
+          } else if (selectedModel === 'unet') {
+            if (data.mask_base64) {
+              setSegmentationMask(
+                `data:image/png;base64,${data.mask_base64}`
+              )
+            }
+
+            setCrackPixelPercentage(
+              data.crack_pixel_percentage ?? null
+            )
+
+            resultText =
+              `${data.prediction} | ` +
+              `Crack pixels: ${data.crack_pixels} | ` +
+              `Coverage: ${data.crack_pixel_percentage}%`
+          } else {
+            const confidence =
+              data.confidence_percent ??
+              data.confidence ??
+              0
+
+            resultText =
+              `Prediction: ${data.prediction} | ` +
+              `Confidence: ${confidence}% | ` +
+              `${data.note ?? 'AI assessment completed.'}`
+          }
+
+          results.push({
+            fileName: file.name,
+            result: resultText,
+            success: true,
+          })
+        } catch (error) {
+          results.push({
+            fileName: file.name,
+            result:
+              error instanceof Error
+                ? error.message
+                : 'Prediction failed.',
+            success: false,
+          })
+        }
+
+        setBatchResults([...results])
       }
 
-      const confidence =
-        data.confidence_percent ?? data.confidence ?? 0
+      const successful = results.filter(
+        item => item.success
+      ).length
 
-      const resultText =
-        `AI Prediction: ${data.prediction} | ` +
-        `Confidence: ${confidence}% | ` +
-        `Note: ${data.note ?? 'AI assessment completed.'}`
+      const summary = results
+        .map(item =>
+          `${item.fileName}: ${
+            item.success
+              ? item.result
+              : `Failed: ${item.result}`
+          }`
+        )
+        .join('\n')
 
-      setMessage(resultText)
-      setAssessmentResult(resultText)
+      setAssessmentResult(summary)
+
+      setMessage(
+        `Inspection completed. ${successful} of ${selectedFiles.length} images processed successfully.`
+      )
     } catch (error) {
       setMessage(
-        error instanceof TypeError
-          ? 'Could not connect to backend. Please start FastAPI server.'
-          : error instanceof Error
-            ? error.message
-            : 'Prediction failed.'
+        error instanceof Error
+          ? error.message
+          : 'Inspection failed. Please try again.'
       )
     } finally {
       setLoading(false)
     }
   }
 
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null
+  function handleFileChange(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const files = Array.from(event.target.files ?? [])
 
-    setSelectedFile(file)
-    setMessage('')
-    setAssessmentResult('')
-    setSegmentationMask('')
-    setCrackPixelPercentage(null)
+    const validFiles = files.filter(file =>
+      [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ].includes(file.type)
+    )
 
-    if (preview) {
-      URL.revokeObjectURL(preview)
+    if (validFiles.length !== files.length) {
+      setMessage(
+        'Only JPG, PNG and WEBP images are allowed.'
+      )
+    } else {
+      setMessage('')
     }
 
-    setPreview(file ? URL.createObjectURL(file) : '')
+    previews.forEach(url => URL.revokeObjectURL(url))
+
+    setSelectedFiles(validFiles)
+
+    setPreviews(
+      validFiles.map(file =>
+        URL.createObjectURL(file)
+      )
+    )
+
+    setBatchResults([])
+    setAssessmentResult('')
+    setSegmentationMask('')
+    setYoloAnnotatedImage('')
+    setCrackPixelPercentage(null)
+
+    event.target.value = ''
   }
 
-  function handleLogin() {
-    setShowLogin(false)
-    setShowDashboard(true)
-    setShowAssets(false)
-    setShowResults(false)
+  function handleRemoveFile(index: number) {
+    URL.revokeObjectURL(previews[index])
+
+    setSelectedFiles(previous =>
+      previous.filter((_, i) => i !== index)
+    )
+
+    setPreviews(previous =>
+      previous.filter((_, i) => i !== index)
+    )
+
+    setBatchResults([])
+    setAssessmentResult('')
+    setSegmentationMask('')
+    setYoloAnnotatedImage('')
+    setCrackPixelPercentage(null)
+    setMessage('')
+  }
+
+  async function handleLogin() {
+    const token = localStorage.getItem('infrascan_token')
+
+    if (!token) {
+      setShowLogin(true)
+      return
+    }
+
+    try {
+      const response = await fetch(
+        `${API_URL}/admin/users`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
+
+      setShowLogin(false)
+      setShowAssets(false)
+      setShowResults(false)
+
+      if (response.status === 200) {
+        setShowAdminDashboard(true)
+        setShowDashboard(false)
+      } else if (response.status === 403) {
+        setShowAdminDashboard(false)
+        setShowDashboard(true)
+      } else {
+        throw new Error(
+          'Unable to verify account access.'
+        )
+      }
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Login verification failed.'
+      )
+
+      localStorage.removeItem('infrascan_token')
+      setShowLogin(true)
+    }
   }
 
   function handleLogout() {
+    clearSelectedFiles()
+
     localStorage.removeItem('infrascan_token')
+    localStorage.removeItem('infrascan_role')
+    localStorage.removeItem('infrascan_name')
+
     setShowLogin(true)
     setShowDashboard(false)
     setShowAssets(false)
     setShowResults(false)
+    setShowAdminDashboard(false)
   }
 
   async function handleNewInspection() {
@@ -161,48 +356,50 @@ function App() {
     setShowDashboard(false)
     setShowAssets(false)
     setShowResults(false)
+    setShowAdminDashboard(false)
+
+    clearSelectedFiles()
     setMessage('')
-    setAssessmentResult('')
-    setSegmentationMask('')
-    setCrackPixelPercentage(null)
+    setSelectedAssetId('')
+    setAssets([])
+
+    const token = localStorage.getItem('infrascan_token')
+
+    if (!token) {
+      setMessage('Please log in again.')
+      return
+    }
 
     try {
-      const token = localStorage.getItem('infrascan_token')
-
-      if (!token) {
-        throw new Error('Please log in again.')
-      }
-
-      const response = await fetch(`${API_URL}/assets`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      const data = await response.json()
+      const response = await fetch(
+        `${API_URL}/assets`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Could not load assets.')
+        throw new Error('Unable to load assets.')
       }
 
+      const data = await response.json()
       setAssets(data)
-      setSelectedAssetId(data.length > 0 ? String(data[0].id) : '')
-
-      if (data.length === 0) {
-        setMessage('Please register an infrastructure asset first.')
-      }
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : 'Unable to load assets.'
+        error instanceof Error
+          ? error.message
+          : 'Unable to load assets.'
       )
     }
   }
-
-  function handleOpenAssets() {
+    function handleOpenAssets() {
     setShowLogin(false)
     setShowDashboard(false)
     setShowAssets(true)
     setShowResults(false)
+    setShowAdminDashboard(false)
   }
 
   function handleOpenResults() {
@@ -217,6 +414,7 @@ function App() {
     setShowDashboard(true)
     setShowAssets(false)
     setShowResults(false)
+    setShowAdminDashboard(false)
   }
 
   return (
@@ -226,6 +424,18 @@ function App() {
           onBack={() => setShowLogin(false)}
           onLogin={handleLogin}
         />
+      ) : showAdminDashboard ? (
+        <>
+          <header className="navbar">
+            <h2>InfraScan Admin</h2>
+            <span>Administrator Panel</span>
+            <button type="button" onClick={handleLogout}>
+              Logout
+            </button>
+          </header>
+
+          <AdminDashboard />
+        </>
       ) : showDashboard ? (
         <>
           <header className="navbar">
@@ -247,7 +457,10 @@ function App() {
           <header className="navbar">
             <h2>InfraScan</h2>
             <span>AI-Powered Infrastructure Inspection</span>
-            <button type="button" onClick={handleBackToDashboard}>
+            <button
+              type="button"
+              onClick={handleBackToDashboard}
+            >
               Back to Dashboard
             </button>
             <button type="button" onClick={handleLogout}>
@@ -262,7 +475,10 @@ function App() {
           <header className="navbar">
             <h2>InfraScan</h2>
             <span>AI-Powered Infrastructure Inspection</span>
-            <button type="button" onClick={handleBackToDashboard}>
+            <button
+              type="button"
+              onClick={handleBackToDashboard}
+            >
               Back to Dashboard
             </button>
             <button type="button" onClick={handleLogout}>
@@ -280,7 +496,10 @@ function App() {
           <header className="navbar">
             <h2>InfraScan</h2>
             <span>AI-Powered Infrastructure Inspection</span>
-            <button type="button" onClick={handleBackToDashboard}>
+            <button
+              type="button"
+              onClick={handleBackToDashboard}
+            >
               Dashboard
             </button>
             <button type="button" onClick={handleLogout}>
@@ -293,28 +512,43 @@ function App() {
               SMART INFRASTRUCTURE MONITORING
             </p>
 
-            <h1>Detect Cracks. Protect Infrastructure.</h1>
+            <h1>
+              Detect Cracks. Protect Infrastructure.
+            </h1>
 
             <p className="description">
-              Upload infrastructure images for AI-powered crack
-              and damage assessment.
+              Upload infrastructure images for AI-powered
+              crack and damage assessment.
             </p>
 
             <section className="upload-card">
               <h2>Start a New Inspection</h2>
-              <p>Select an asset and upload a JPG, PNG or WEBP image.</p>
+
+              <p>
+                Select an asset if available and upload one
+                or more JPG, PNG or WEBP images.
+              </p>
 
               <form onSubmit={handleUpload}>
-                <label>Select Infrastructure Asset</label>
+                <label>
+                  Select Infrastructure Asset (Optional)
+                </label>
 
                 <select
                   value={selectedAssetId}
-                  onChange={(event) => setSelectedAssetId(event.target.value)}
-                  required
+                  onChange={event =>
+                    setSelectedAssetId(event.target.value)
+                  }
                 >
-                  <option value="">Choose an asset</option>
-                  {assets.map((asset) => (
-                    <option key={asset.id} value={asset.id}>
+                  <option value="">
+                    Continue without an asset
+                  </option>
+
+                  {assets.map(asset => (
+                    <option
+                      key={asset.id}
+                      value={asset.id}
+                    >
                       {asset.name} - {asset.type}
                     </option>
                   ))}
@@ -324,46 +558,130 @@ function App() {
 
                 <select
                   value={selectedModel}
-                  onChange={(event) => setSelectedModel(event.target.value)}
-                  required
+                  onChange={event => {
+                    setSelectedModel(event.target.value)
+                    setYoloAnnotatedImage('')
+                    setSegmentationMask('')
+                    setCrackPixelPercentage(null)
+                    setBatchResults([])
+                    setAssessmentResult('')
+                  }}
                 >
                   <option value="cnn">Six-Class CNN</option>
-                  <option value="vit">Vision Transformer (ViT)</option>
-                  <option value="unet">U-Net Segmentation</option>
+                  <option value="vit">
+                    Vision Transformer (ViT)
+                  </option>
+                  <option value="unet">
+                    U-Net Segmentation
+                  </option>
+                  <option value="yolo">
+                    YOLO Crack Detection
+                  </option>
                 </select>
 
-                <label>Upload Inspection Image</label>
+                <label>Upload Inspection Images</label>
 
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png,.webp"
+                  multiple
                   onChange={handleFileChange}
-                  required
                 />
 
-                {preview && (
-                  <img
-                    className="image-preview"
-                    src={preview}
-                    alt="Selected inspection"
-                  />
+                {selectedFiles.length > 0 && (
+                  <div className="selected-images">
+                    <h3>
+                      Selected Photos ({selectedFiles.length})
+                    </h3>
+
+                    <div className="image-preview-grid">
+                      {selectedFiles.map((file, index) => (
+                        <div
+                          className="selected-image-card"
+                          key={`${file.name}-${index}`}
+                        >
+                          <img
+                            className="image-preview"
+                            src={previews[index]}
+                            alt={`Inspection ${index + 1}`}
+                          />
+
+                          <p>{file.name}</p>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRemoveFile(index)
+                            }
+                            disabled={loading}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
                 <button
                   type="submit"
-                  disabled={loading || assets.length === 0}
+                  disabled={
+                    loading ||
+                    selectedFiles.length === 0
+                  }
                 >
-                  {loading ? 'Analyzing...' : 'Analyze Image'}
+                  {loading
+                    ? 'Analyzing Images...'
+                    : `Analyze ${selectedFiles.length || ''} ${
+                        selectedFiles.length === 1
+                          ? 'Image'
+                          : 'Images'
+                      }`}
                 </button>
               </form>
 
               {message && (
-                <p className="status-message">{message}</p>
+                <p className="status-message">
+                  {message}
+                </p>
+              )}
+
+              {batchResults.length > 0 && (
+                <div className="batch-results">
+                  <h3>Inspection Results</h3>
+
+                  {batchResults.map((item, index) => (
+                    <article
+                      className="batch-result-card"
+                      key={`${item.fileName}-${index}`}
+                    >
+                      <strong>{item.fileName}</strong>
+
+                      <p>
+                        {item.success
+                          ? item.result
+                          : `Failed: ${item.result}`}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {selectedModel === 'yolo' && yoloAnnotatedImage && (
+                <div className="yolo-result">
+                  <h3>YOLO Crack Detection (Bounding Boxes)</h3>
+
+                  <img
+                    src={yoloAnnotatedImage}
+                    alt="YOLO crack detection with bounding boxes"
+                    className="yolo-result-image"
+                  />
+                </div>
               )}
 
               {segmentationMask && (
                 <div className="segmentation-result">
-                  <h3>U-Net Segmentation Mask</h3>
+                  <h3>Latest U-Net Segmentation Mask</h3>
 
                   <img
                     src={segmentationMask}
@@ -373,31 +691,37 @@ function App() {
 
                   <p>
                     Crack Pixel Percentage:{' '}
-                    <strong>{crackPixelPercentage}%</strong>
+                    <strong>
+                      {crackPixelPercentage}%
+                    </strong>
                   </p>
 
                   <p>
-                    White pixels represent the regions detected by
-                    the segmentation model.
+                    White pixels represent the regions
+                    detected by the segmentation model.
                   </p>
 
                   <p>
-                    <strong>Note:</strong> Experimental segmentation;
-                    not validated for real-world safety decisions.
+                    <strong>Note:</strong> Experimental
+                    segmentation; not validated for
+                    real-world safety decisions.
                   </p>
                 </div>
               )}
 
               {assessmentResult && (
-                <button type="button" onClick={handleOpenResults}>
+                <button
+                  type="button"
+                  onClick={handleOpenResults}
+                >
                   View Assessment Results
                 </button>
               )}
             </section>
 
             <p className="footer-note">
-              InfraScan · AI-assisted assessment · Human engineering
-              review required
+              InfraScan · AI-assisted assessment · Human
+              engineering review required
             </p>
           </main>
         </>

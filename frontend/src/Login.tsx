@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 
 type LoginProps = {
@@ -5,7 +6,7 @@ type LoginProps = {
   onLogin: () => void
 }
 
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = 'http://127.0.0.1:8001'
 
 function Login({ onBack, onLogin }: LoginProps) {
   const [isRegister, setIsRegister] = useState(false)
@@ -14,6 +15,7 @@ function Login({ onBack, onLogin }: LoginProps) {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -22,7 +24,6 @@ function Login({ onBack, onLogin }: LoginProps) {
 
     try {
       const endpoint = isRegister ? '/auth/register' : '/auth/login'
-
       const response = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -45,6 +46,8 @@ function Login({ onBack, onLogin }: LoginProps) {
         setPassword('')
       } else {
         localStorage.setItem('infrascan_token', data.access_token)
+        localStorage.setItem('infrascan_role', data.role)
+        localStorage.setItem('infrascan_name', data.name)
         setMessage('Login successful!')
         onLogin()
       }
@@ -61,72 +64,141 @@ function Login({ onBack, onLogin }: LoginProps) {
 
   return (
     <main className="auth-page">
-      <section className="auth-card">
-        <h1>InfraScan</h1>
-        <p>AI-Powered Infrastructure Inspection</p>
+      <section className="auth-layout">
+        <div className="auth-visual">
+          <div className="auth-decoration auth-decoration-one" />
+          <div className="auth-decoration auth-decoration-two" />
 
-        <h2>{isRegister ? 'Create an Account' : 'Welcome Back'}</h2>
+          <div className="auth-robot" aria-hidden="true">
+            <span>✧</span><span>◈</span><span>✧</span>
+          </div>
 
-        <form onSubmit={handleSubmit}>
-          {isRegister && (
-            <label>
-              Full Name
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                placeholder="Enter your full name"
-              />
-            </label>
-          )}
+          <div className="auth-visual-content">
+            <div className="auth-brand">
+              <span className="auth-brand-icon">⬡</span>
+              InfraScan
+            </div>
 
-          <label>
-            Email Address
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              placeholder="Enter your email"
-            />
-          </label>
+            <div className="auth-copy">
+              <h2>Smarter Infrastructure.<br />Safer Tomorrow.</h2>
+              <p>
+                InfraScan is an AI-powered infrastructure inspection
+                platform designed to detect, analyze and monitor
+                structural defects with intelligent precision.
+              </p>
+            </div>
 
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              minLength={8}
-              placeholder="At least 8 characters"
-            />
-          </label>
+            <div className="auth-visual-footer">
+              <span>AI POWERED INSPECTION</span>
+              <span>01 / 03</span>
+            </div>
+          </div>
+        </div>
 
-          <button type="submit" disabled={loading}>
-            {loading ? 'Please wait...' : isRegister ? 'Register' : 'Login'}
-          </button>
-        </form>
+        <div className="auth-form-panel">
+          <section className="auth-card">
+            <div className="auth-logo">
+              <span className="auth-logo-icon">⬡</span>
+              <span>InfraScan</span>
+            </div>
 
-        {message && <p className="status-message">{message}</p>}
+            <h2>{isRegister ? 'Create an Account' : 'Welcome Back!'}</h2>
 
-        <p>
-          {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => {
-              setIsRegister(!isRegister)
-              setMessage('')
-            }}
-          >
-            {isRegister ? 'Login' : 'Register'}
-          </button>
-        </p>
+            <p className="auth-subtitle">
+              {isRegister
+                ? 'Join InfraScan and inspect smarter.'
+                : 'Sign in to continue to your dashboard.'}
+            </p>
 
-        <button type="button" className="back-button" onClick={onBack}>
-          Back to Image Upload
-        </button>
+            <form onSubmit={handleSubmit}>
+              {isRegister && (
+                <label>
+                  Full Name
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={event => setName(event.target.value)}
+                    required
+                    placeholder="Enter your full name"
+                  />
+                </label>
+              )}
+
+              <label>
+                Email Address
+                <input
+                  type="email"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  required
+                  placeholder="Enter your email"
+                />
+              </label>
+
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  required
+                  minLength={8}
+                  placeholder="Enter your password"
+                />
+              </label>
+
+              {!isRegister && (
+                <div className="auth-options">
+                  <label className="remember-option">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={event => setRememberMe(event.target.checked)}
+                    />
+                    <span>Remember Me</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    className="forgot-link"
+                    onClick={() => setMessage('Password recovery will be added next.')}
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+              )}
+
+              <button type="submit" disabled={loading}>
+                {loading
+                  ? 'Please wait...'
+                  : isRegister ? 'Create Account' : 'Login'}
+              </button>
+            </form>
+
+            {message && <p className="status-message">{message}</p>}
+
+            <p className="auth-register">
+              {isRegister
+                ? 'Already have an account?'
+                : "Don't have an account?"}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setIsRegister(!isRegister)
+                  setMessage('')
+                  setPassword('')
+                }}
+              >
+                {isRegister ? 'Login' : 'Create an account'}
+              </button>
+            </p>
+
+            <button type="button" className="back-button" onClick={onBack}>
+              Back to Image Upload
+            </button>
+          </section>
+        </div>
       </section>
     </main>
   )

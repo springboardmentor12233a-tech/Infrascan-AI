@@ -1,0 +1,269 @@
+import { useState } from 'react'
+import Login from './Login'
+import Dashboard from './pages/Dashboard'
+import Assets from './Assets'
+import Results from './Results'
+import './App.css'
+
+function App() {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [preview, setPreview] = useState('')
+  const [showLogin, setShowLogin] = useState(true)
+  const [showDashboard, setShowDashboard] = useState(false)
+  const [showAssets, setShowAssets] = useState(false)
+  const [showResults, setShowResults] = useState(false)
+  const [assessmentResult, setAssessmentResult] = useState('')
+
+  async function handleUpload(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!selectedFile) {
+      setMessage('Please select an image first.')
+      return
+    }
+
+    setLoading(true)
+    setMessage('')
+
+    try {
+      const formData = new FormData()
+      formData.append('file', selectedFile)
+
+      const uploadResponse = await fetch(
+        'http://127.0.0.1:8000/upload-image',
+        { method: 'POST', body: formData }
+      )
+
+      const uploadData = await uploadResponse.json()
+
+      if (!uploadResponse.ok) {
+        throw new Error(uploadData.detail || 'Image upload failed.')
+      }
+
+      const predictionData = new FormData()
+      predictionData.append('file', selectedFile)
+
+      const predictionResponse = await fetch(
+        'http://127.0.0.1:8000/predict-crack',
+        { method: 'POST', body: predictionData }
+      )
+
+      const prediction = await predictionResponse.json()
+
+      if (!predictionResponse.ok) {
+        throw new Error(prediction.detail || 'Crack analysis failed.')
+      }
+
+      const resultText =
+        `AI Prediction: ${prediction.prediction} | ` +
+        `Confidence: ${prediction.confidence_percent}% | ` +
+        `Note: ${prediction.note}`
+
+      setMessage(resultText)
+      setAssessmentResult(resultText)
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'Could not connect to the backend.'
+
+      setMessage(
+        error instanceof TypeError
+          ? 'Could not connect to backend. Please start the FastAPI server.'
+          : errorMessage
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null
+
+    setSelectedFile(file)
+    setMessage('')
+    setAssessmentResult('')
+
+    if (preview) {
+      URL.revokeObjectURL(preview)
+    }
+
+    setPreview(file ? URL.createObjectURL(file) : '')
+  }
+
+  function handleLogin() {
+    setShowLogin(false)
+    setShowDashboard(true)
+    setShowAssets(false)
+    setShowResults(false)
+  }
+
+  function handleLogout() {
+    setShowLogin(true)
+    setShowDashboard(false)
+    setShowAssets(false)
+    setShowResults(false)
+  }
+
+  function handleNewInspection() {
+    setShowLogin(false)
+    setShowDashboard(false)
+    setShowAssets(false)
+    setShowResults(false)
+  }
+
+  function handleOpenAssets() {
+    setShowLogin(false)
+    setShowDashboard(false)
+    setShowAssets(true)
+    setShowResults(false)
+  }
+
+  function handleOpenResults() {
+    setShowLogin(false)
+    setShowDashboard(false)
+    setShowAssets(false)
+    setShowResults(true)
+  }
+
+  function handleBackToDashboard() {
+    setShowLogin(false)
+    setShowDashboard(true)
+    setShowAssets(false)
+    setShowResults(false)
+  }
+
+  return (
+    <div className="app">
+      {showLogin ? (
+        <Login
+          onBack={() => setShowLogin(false)}
+          onLogin={handleLogin}
+        />
+      ) : showDashboard ? (
+        <>
+          <header className="navbar">
+            <h2>InfraScan</h2>
+            <span>AI-Powered Infrastructure Inspection</span>
+            <button type="button" onClick={handleLogout}>
+              Logout
+            </button>
+          </header>
+
+          <Dashboard
+            onNewInspection={handleNewInspection}
+            onOpenAssets={handleOpenAssets}
+            onOpenResults={handleOpenResults}
+          />
+        </>
+      ) : showAssets ? (
+        <>
+          <header className="navbar">
+            <h2>InfraScan</h2>
+            <span>AI-Powered Infrastructure Inspection</span>
+            <button type="button" onClick={handleBackToDashboard}>
+              Back to Dashboard
+            </button>
+            <button type="button" onClick={handleLogout}>
+              Logout
+            </button>
+          </header>
+
+          <Assets />
+        </>
+      ) : showResults ? (
+        <>
+          <header className="navbar">
+            <h2>InfraScan</h2>
+            <span>AI-Powered Infrastructure Inspection</span>
+            <button type="button" onClick={handleBackToDashboard}>
+              Back to Dashboard
+            </button>
+            <button type="button" onClick={handleLogout}>
+              Logout
+            </button>
+          </header>
+
+          <Results
+            result={assessmentResult}
+            onBack={handleBackToDashboard}
+          />
+        </>
+      ) : (
+        <>
+          <header className="navbar">
+            <h2>InfraScan</h2>
+            <span>AI-Powered Infrastructure Inspection</span>
+            <button type="button" onClick={handleBackToDashboard}>
+              Dashboard
+            </button>
+            <button type="button" onClick={handleLogout}>
+              Logout
+            </button>
+          </header>
+
+          <main className="main-content">
+            <p className="eyebrow">
+              SMART INFRASTRUCTURE MONITORING
+            </p>
+
+            <h1>Detect Cracks. Protect Infrastructure.</h1>
+
+            <p className="description">
+              Upload infrastructure images for AI-powered crack
+              and damage assessment.
+            </p>
+
+            <section className="upload-card">
+              <h2>Start a New Inspection</h2>
+              <p>Select a JPG, PNG or WEBP image (maximum 10 MB).</p>
+
+              <form onSubmit={handleUpload}>
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp"
+                  onChange={handleFileChange}
+                  required
+                />
+
+                {preview && (
+                  <img
+                    className="image-preview"
+                    src={preview}
+                    alt="Selected inspection"
+                  />
+                )}
+
+                <button type="submit" disabled={loading}>
+                  {loading ? 'Analyzing...' : 'Upload Image'}
+                </button>
+              </form>
+
+              {message && (
+                <p className="status-message">{message}</p>
+              )}
+
+              {assessmentResult && (
+                <button
+                  type="button"
+                  onClick={handleOpenResults}
+                >
+                  View Assessment Results
+                </button>
+              )}
+            </section>
+
+            <p className="footer-note">
+              InfraScan · AI-assisted assessment · Human engineering
+              review required
+            </p>
+          </main>
+        </>
+      )}
+    </div>
+  )
+}
+
+export default App

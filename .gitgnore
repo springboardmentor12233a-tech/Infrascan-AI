@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/venv/
+backend/venv311/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Model files
+*.pt
+*.pth
+*.onnx
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/venv/
+backend/venv311/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Machine learning models
+*.pt
+*.pth
+*.onnx
+
+# Local database
+backend/*.db
+
+# Uploaded images
+backend/uploads/
+# Local database
+backend/*.db
+
+# Uploaded images
+backend/uploads/
+
+# Environment variables
+.env
+.env.*
+!.env.example

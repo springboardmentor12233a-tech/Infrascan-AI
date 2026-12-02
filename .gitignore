@@ -1,41 +1,41 @@
-# Python generated files
-__pycache__/
-*.py[cod]
-
-# Python virtual environments
-venv/
-venv311/
-backend/venv/
-backend/venv311/
-
-# Secrets
+frontend/node_modules/
 .env
 .env.*
 !.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+frontend/dist/
+*.pt
+*.pth
+*.onnx
+backend/*.db
+backend/venv311/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/venv/
+backend/venv311/
 
-# Local database
-backend/infrascan.db
-*.sqlite
-*.sqlite3
-
-# Uploaded files
-backend/uploads/
-
-# Backup files
-backend/main_backup.py
-backend/main_backup_before_fix.py
-
-# Frontend dependencies and build
-node_modules/
+# Frontend
 frontend/node_modules/
 frontend/dist/
 
-# Test and tooling caches
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
+# Model files
+*.pt
+*.pth
+*.onnx
 
-# Editor and OS files
-.vscode/
-.DS_Store
-Thumbs.db
+# Local database
+backend/*.db
+
+# Uploaded images
+backend/uploads/
+
+# Environment variables
+.env
+.env.*
+!.env.example

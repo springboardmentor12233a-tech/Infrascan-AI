@@ -25,6 +25,7 @@ from fastapi import (
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from torchvision import transforms
+from ultralytics import YOLO
 
 from database import (
     SessionLocal,
@@ -57,6 +58,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 password_hash = PasswordHash.recommended()
 
 SECRET_KEY = os.getenv(
@@ -68,10 +70,13 @@ ALGORITHM = "HS256"
 security = HTTPBearer()
 
 
+# ---------------- Authentication Helpers ----------------
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
 ):
     token = credentials.credentials
+    db = SessionLocal()
 
     try:
         payload = jwt.decode(
@@ -80,26 +85,73 @@ def get_current_user(
             algorithms=[ALGORITHM],
         )
 
-        user_id = payload.get("sub")
-        role = payload.get("role")
+        user_id = int(payload.get("sub", ""))
 
-        if not user_id or not role:
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
+
+        if not user:
             raise HTTPException(
                 status_code=401,
-                detail="Invalid authentication token",
+                detail="User account not found",
             )
 
         return {
-            "user_id": user_id,
-            "role": role,
+            "user_id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
         }
 
-    except jwt.PyJWTError:
+    except (jwt.PyJWTError, ValueError, TypeError):
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired authentication token",
         )
 
+    finally:
+        db.close()
+
+
+def require_admin(
+    current_user: dict = Depends(get_current_user),
+):
+    if current_user["role"] != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Admin access required",
+        )
+
+    return current_user
+
+
+def get_accessible_asset(
+    db,
+    asset_id: int,
+    current_user: dict,
+):
+    query = db.query(InfrastructureAsset).filter(
+        InfrastructureAsset.id == asset_id
+    )
+
+    if current_user["role"] != "admin":
+        query = query.filter(
+            InfrastructureAsset.owner_id == current_user["user_id"]
+        )
+
+    asset = query.first()
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    return asset
+
+
+# ---------------- Upload Configuration ----------------
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -108,7 +160,7 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 
-# ---------------- Basic endpoints ----------------
+# ---------------- Basic Endpoints ----------------
 
 @app.get("/")
 def home():
@@ -123,7 +175,7 @@ def health_check():
     return {"status": "healthy"}
 
 
-# ---------------- Image upload ----------------
+# ---------------- Image Upload ----------------
 
 async def read_valid_image(file: UploadFile):
     extension = Path(file.filename or "").suffix.lower()
@@ -185,7 +237,7 @@ async def upload_image(file: UploadFile = File(...)):
     }
 
 
-# ---------------- Basic image preprocessing ----------------
+# ---------------- Basic Image Preprocessing ----------------
 
 @app.post("/detect-cracks")
 async def detect_cracks(file: UploadFile = File(...)):
@@ -218,7 +270,7 @@ async def detect_cracks(file: UploadFile = File(...)):
     }
 
 
-# ---------------- CNN model ----------------
+# ---------------- CNN Model ----------------
 
 MODEL_PATH = (
     Path(__file__).resolve().parent
@@ -227,6 +279,23 @@ MODEL_PATH = (
 )
 
 MODEL_DEVICE = torch.device("cpu")
+
+
+# ---------------- YOLO Model ----------------
+
+YOLO_MODEL_PATH = (
+    Path(__file__).resolve().parent
+    / "models"
+    / "yolo"
+    / "best.pt"
+)
+
+if not YOLO_MODEL_PATH.exists():
+    raise FileNotFoundError(
+        f"YOLO model weights not found: {YOLO_MODEL_PATH}"
+    )
+
+yolo_model = YOLO(str(YOLO_MODEL_PATH))
 
 
 class CrackCNN(nn.Module):
@@ -270,6 +339,8 @@ if MODEL_PATH.exists():
     model = CrackCNN(len(model_classes))
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
+
+
 
 
 # ---------------- Milestone 3 Six-Class CNN ----------------
@@ -362,15 +433,7 @@ async def predict_m3(
 
     try:
         if asset_id is not None:
-            asset = db.query(InfrastructureAsset).filter(
-                InfrastructureAsset.id == asset_id
-            ).first()
-
-            if not asset:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Asset not found",
-                )
+            get_accessible_asset(db, asset_id, current_user)
 
         result = AssessmentResult(
             image_name=file.filename or "uploaded_image",
@@ -378,6 +441,7 @@ async def predict_m3(
             confidence=confidence,
             asset_id=asset_id,
             model_name="Milestone 3 Six-Class CNN",
+            owner_id=current_user["user_id"],
         )
 
         db.add(result)
@@ -385,6 +449,10 @@ async def predict_m3(
         db.refresh(result)
 
         result_id = result.id
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
@@ -401,6 +469,7 @@ async def predict_m3(
             "for real-world safety decisions."
         ),
     }
+
 
 # ---------------- Milestone 3 Vision Transformer ----------------
 
@@ -571,15 +640,7 @@ async def predict_vit(
 
     try:
         if asset_id is not None:
-            asset = db.query(InfrastructureAsset).filter(
-                InfrastructureAsset.id == asset_id
-            ).first()
-
-            if not asset:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Asset not found",
-                )
+            get_accessible_asset(db, asset_id, current_user)
 
         result = AssessmentResult(
             image_name=file.filename or "uploaded_image",
@@ -587,6 +648,7 @@ async def predict_vit(
             confidence=confidence,
             asset_id=asset_id,
             model_name="Milestone 3 Vision Transformer",
+            owner_id=current_user["user_id"],
         )
 
         db.add(result)
@@ -594,6 +656,10 @@ async def predict_vit(
         db.refresh(result)
 
         result_id = result.id
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
@@ -694,10 +760,25 @@ unet_model.load_state_dict(
 
 unet_model.eval()
 
+def calculate_maintenance_priority(crack_percentage: float):
+    """
+    Experimental project-level prioritization.
+    Not a certified structural safety assessment.
+    """
+    if crack_percentage <= 0:
+        return "No crack detected", "Routine"
 
+    if crack_percentage <= 5:
+        return "Low", "Routine"
+
+    if crack_percentage <= 15:
+        return "Moderate", "Moderate"
+
+    return "High", "Critical"
 @app.post("/predict-unet")
 async def predict_unet(
     file: UploadFile = File(...),
+    asset_id: int | None = None,
     current_user: dict = Depends(get_current_user),
 ):
     content, _, _ = await read_valid_image(file)
@@ -735,6 +816,13 @@ async def predict_unet(
             * 255
         )
 
+    crack_pixels = int(np.count_nonzero(mask))
+
+    crack_percentage = round(
+        float(crack_pixels) / mask.size * 100,
+        2,
+    )
+
     success, encoded_mask = cv2.imencode(
         ".png",
         mask,
@@ -750,19 +838,167 @@ async def predict_unet(
         encoded_mask.tobytes()
     ).decode("utf-8")
 
+    prediction = (
+        "Crack detected"
+        if crack_pixels > 0
+        else "No crack detected"
+    )
+
+    db = SessionLocal()
+
+    try:
+        if asset_id is not None:
+            get_accessible_asset(db, asset_id, current_user)
+
+        result = AssessmentResult(
+            image_name=file.filename or "uploaded_image",
+            prediction=prediction,
+            confidence=crack_percentage,
+            asset_id=asset_id,
+            model_name="Milestone 3 U-Net",
+            owner_id=current_user["user_id"],
+        )
+
+        db.add(result)
+        db.commit()
+        db.refresh(result)
+
+        result_id = result.id
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
     return {
+        "result_id": result_id,
         "model": "Milestone 3 U-Net",
+        "prediction": prediction,
         "image_size": 256,
         "threshold": 0.5,
-        "crack_pixels": int(np.count_nonzero(mask)),
-        "crack_pixel_percentage": round(
-            float(np.count_nonzero(mask)) / mask.size * 100,
-            2,
-        ),
+        "crack_pixels": crack_pixels,
+        "crack_pixel_percentage": crack_percentage,
         "mask_base64": mask_base64,
         "note": (
             "Experimental segmentation; not validated "
             "for real-world safety decisions."
+        ),
+    }
+
+
+# ---------------- YOLO Crack Detection API ----------------
+
+@app.post("/predict-yolo")
+async def predict_yolo(
+    file: UploadFile = File(...),
+    asset_id: int | None = None,
+    current_user: dict = Depends(get_current_user),
+):
+    content, _, _ = await read_valid_image(file)
+
+    image = Image.open(
+        BytesIO(content)
+    ).convert("RGB")
+
+    results = yolo_model.predict(
+        source=image,
+   conf=0.10,
+        verbose=False,
+    )
+
+    detections = []
+    max_confidence = 0.0
+
+    for result in results:
+        if result.boxes is None:
+            continue
+
+        for box in result.boxes:
+            class_id = int(box.cls.item())
+
+            confidence = round(
+                float(box.conf.item()) * 100, 2
+            )
+
+            coordinates = [
+                round(float(value), 2)
+                for value in box.xyxy[0].tolist()
+            ]
+
+            detections.append({
+                "class_id": class_id,
+                "class_name": yolo_model.names[class_id],
+                "confidence_percent": confidence,
+                "bounding_box": coordinates,
+            })
+
+            max_confidence = max(
+                max_confidence,
+                confidence,
+            )
+
+
+    # Generate annotated image with YOLO bounding boxes
+    annotated_image_base64 = None
+
+    if results:
+        annotated_image = results[0].plot()
+
+        success, buffer = cv2.imencode(".jpg", annotated_image)
+
+        if success:
+            annotated_image_base64 = base64.b64encode(
+                buffer.tobytes()
+            ).decode("utf-8")
+
+    prediction = (
+        "Crack detected"
+        if detections
+        else "No crack detected"
+    )
+
+    db = SessionLocal()
+
+    try:
+        if asset_id is not None:
+            get_accessible_asset(db, asset_id, current_user)
+
+        result_record = AssessmentResult(
+            image_name=file.filename or "uploaded_image",
+            prediction=prediction,
+            confidence=max_confidence,
+            asset_id=asset_id,
+            model_name="YOLO Crack Detection",
+            owner_id=current_user["user_id"],
+        )
+
+        db.add(result_record)
+        db.commit()
+        db.refresh(result_record)
+
+        result_id = result_record.id
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+    return {
+        "result_id": result_id,
+        "model": "YOLO Crack Detection",
+        "prediction": prediction,
+        "total_detections": len(detections),
+        "annotated_image_base64": annotated_image_base64,
+        "detections": detections,
+        "confidence_percent": max_confidence,
+        "note": (
+            "Experimental YOLO detection; "
+            "not validated for real-world "
+            "structural safety decisions."
         ),
     }
 
@@ -817,6 +1053,8 @@ async def predict_crack(
             image_name=file.filename or "uploaded_image",
             prediction=predicted_class,
             confidence=confidence,
+            model_name="Legacy Crack CNN",
+            owner_id=current_user["user_id"],
         )
 
         db.add(result)
@@ -824,6 +1062,10 @@ async def predict_crack(
         db.refresh(result)
 
         result_id = result.id
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
@@ -858,11 +1100,16 @@ def get_assets(
     db = SessionLocal()
 
     try:
-        assets = (
-            db.query(InfrastructureAsset)
-            .order_by(InfrastructureAsset.id.desc())
-            .all()
-        )
+        query = db.query(InfrastructureAsset)
+
+        if current_user["role"] != "admin":
+            query = query.filter(
+                InfrastructureAsset.owner_id == current_user["user_id"]
+            )
+
+        assets = query.order_by(
+            InfrastructureAsset.id.desc()
+        ).all()
 
         return [
             {
@@ -913,6 +1160,7 @@ def create_asset(
             location=asset.location.strip(),
             latitude=asset.latitude,
             longitude=asset.longitude,
+            owner_id=current_user["user_id"],
         )
 
         db.add(new_asset)
@@ -927,6 +1175,10 @@ def create_asset(
             "latitude": new_asset.latitude,
             "longitude": new_asset.longitude,
         }
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
@@ -968,14 +1220,19 @@ def register(data: RegisterRequest):
             name=data.name.strip(),
             email=email,
             hashed_password=password_hash.hash(data.password),
+            role="user",
         )
 
         db.add(user)
         db.commit()
 
         return {
-            "message": "Registration successful"
+            "message": "Registration successful",
         }
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
@@ -1006,7 +1263,7 @@ def login(data: LoginRequest):
         token = jwt.encode(
             {
                 "sub": str(user.id),
-                "role": "inspector",
+                "role": user.role,
             },
             SECRET_KEY,
             algorithm=ALGORITHM,
@@ -1016,6 +1273,7 @@ def login(data: LoginRequest):
             "access_token": token,
             "token_type": "bearer",
             "name": user.name,
+            "role": user.role,
         }
 
     finally:
@@ -1025,15 +1283,25 @@ def login(data: LoginRequest):
 # ---------------- Assessment History ----------------
 
 @app.get("/assessment-results")
-def get_assessment_results():
+def get_assessment_results(
+    current_user: dict = Depends(get_current_user),
+):
     db = SessionLocal()
 
     try:
-        results = (
-            db.query(AssessmentResult)
-            .order_by(AssessmentResult.id.desc())
-            .all()
+        query = (
+            db.query(AssessmentResult, User)
+            .join(User, AssessmentResult.owner_id == User.id)
         )
+
+        if current_user["role"] != "admin":
+            query = query.filter(
+                AssessmentResult.owner_id == current_user["user_id"]
+            )
+
+        results = query.order_by(
+            AssessmentResult.id.desc()
+        ).all()
 
         return [
             {
@@ -1041,18 +1309,21 @@ def get_assessment_results():
                 "image_name": result.image_name,
                 "prediction": result.prediction,
                 "confidence": result.confidence,
+                "model_name": result.model_name,
+                "asset_id": result.asset_id,
+                "user_name": user.name,
+                "user_email": user.email,
                 "created_at": (
                     result.created_at.isoformat()
                     if result.created_at
                     else None
                 ),
             }
-            for result in results
+            for result, user in results
         ]
 
     finally:
         db.close()
-
 
 # ---------------- Milestone 3 Dashboard APIs ----------------
 
@@ -1064,24 +1335,24 @@ def get_asset_history(
     db = SessionLocal()
 
     try:
-        asset = (
-            db.query(InfrastructureAsset)
-            .filter(InfrastructureAsset.id == asset_id)
-            .first()
+        asset = get_accessible_asset(
+            db,
+            asset_id,
+            current_user,
         )
 
-        if not asset:
-            raise HTTPException(
-                status_code=404,
-                detail="Asset not found",
+        query = db.query(AssessmentResult).filter(
+            AssessmentResult.asset_id == asset_id
+        )
+
+        if current_user["role"] != "admin":
+            query = query.filter(
+                AssessmentResult.owner_id == current_user["user_id"]
             )
 
-        results = (
-            db.query(AssessmentResult)
-            .filter(AssessmentResult.asset_id == asset_id)
-            .order_by(AssessmentResult.id.desc())
-            .all()
-        )
+        results = query.order_by(
+            AssessmentResult.id.desc()
+        ).all()
 
         return {
             "asset_id": asset.id,
@@ -1116,36 +1387,129 @@ def get_maintenance_priorities(
     db = SessionLocal()
 
     try:
-        results = (
-            db.query(AssessmentResult)
-            .filter(
-                (AssessmentResult.severity.isnot(None))
-                | (
-                    AssessmentResult.maintenance_priority.isnot(None)
-                )
+        query = db.query(AssessmentResult)
+
+        if current_user["role"] != "admin":
+            query = query.filter(
+                AssessmentResult.owner_id == current_user["user_id"]
             )
-            .order_by(AssessmentResult.id.desc())
-            .all()
-        )
+
+        results = query.order_by(
+            AssessmentResult.id.desc()
+        ).all()
+
+        priorities = []
+
+        for item in results:
+
+            if item.severity and item.maintenance_priority:
+                severity = item.severity
+                priority = item.maintenance_priority
+                action = "Engineering review recommended"
+                response = (
+                    "Review inspection findings with a qualified engineer"
+                )
+
+            else:
+                severity = "Requires engineering review"
+                priority = "Pending assessment"
+                action = "Qualified engineering inspection required"
+                response = (
+                    "Do not infer structural safety from experimental model output"
+                )
+
+            priorities.append({
+                "image": item.image_name,
+                "severity": severity,
+                "maintenance_priority": priority,
+                "crack_coverage_percent": (
+                    f"{item.confidence:.2f}%"
+                    if "U-Net" in (item.model_name or "")
+                    else "Not measured"
+                ),
+                "recommended_action": action,
+                "recommended_response": response,
+            })
 
         return {
-            "priorities": [
-                {
-                    "id": item.id,
-                    "image_name": item.image_name,
-                    "prediction": item.prediction,
-                    "confidence": item.confidence,
-                    "severity": item.severity,
-                    "maintenance_priority": item.maintenance_priority,
-                    "created_at": (
-                        item.created_at.isoformat()
-                        if item.created_at
-                        else None
-                    ),
-                }
-                for item in results
-            ]
+            "total_records": len(priorities),
+            "priority_filter": None,
+            "priorities": priorities,
         }
+
+    finally:
+        db.close()
+
+
+# ---------------- Admin User Management ----------------
+
+@app.get("/admin/users")
+def get_all_users(
+    current_user: dict = Depends(require_admin),
+):
+    db = SessionLocal()
+
+    try:
+        users = db.query(User).order_by(
+            User.id.asc()
+        ).all()
+
+        return [
+            {
+                "id": user.id,
+                "name": user.name,
+                "email": user.email,
+                "role": user.role,
+            }
+            for user in users
+        ]
+
+    finally:
+        db.close()
+
+
+class UserRoleUpdate(BaseModel):
+    role: str = Field(pattern="^(admin|user)$")
+
+
+@app.patch("/admin/users/{user_id}/role")
+def update_user_role(
+    user_id: int,
+    data: UserRoleUpdate,
+    current_user: dict = Depends(require_admin),
+):
+    db = SessionLocal()
+
+    try:
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
+
+        if not user:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found",
+            )
+
+        if user.id == current_user["user_id"]:
+            raise HTTPException(
+                status_code=400,
+                detail="You cannot change your own role.",
+            )
+
+        user.role = data.role
+
+        db.commit()
+
+        return {
+            "message": "User role updated successfully",
+            "user_id": user.id,
+            "role": user.role,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
