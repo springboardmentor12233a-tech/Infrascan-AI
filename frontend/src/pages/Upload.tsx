@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Camera, UploadCloud } from 'lucide-react'
+import { AIAnalysisPanel } from '../components/AIAnalysisPanel'
+import { useToast } from '../context/ToastContext'
+import { loadUploadDraft, saveUploadDraft, clearUploadDraft } from '../lib/uploadDrafts'
 import { Navbar } from '../components/Navbar'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -20,6 +24,8 @@ interface PreviewFile {
 
 export const Upload: React.FC = () => {
   const { user, role } = useAuth()
+  const { notify } = useToast()
+  const [analysisImageIds, setAnalysisImageIds] = useState<number[]>([])
 
   // Selection states
   const [assets, setAssets] = useState<InfrastructureAsset[]>([])
@@ -38,9 +44,21 @@ export const Upload: React.FC = () => {
   const [results, setResults] = useState<UploadResultItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadingInitial, setLoadingInitial] = useState(true)
+  const [online, setOnline] = useState(navigator.onLine)
+  const [largeText, setLargeText] = useState(localStorage.getItem('infrascan-large-text') === 'true')
+  const [highContrast, setHighContrast] = useState(localStorage.getItem('infrascan-high-contrast') === 'true')
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const onlineChanged=()=>setOnline(navigator.onLine)
+    window.addEventListener('online',onlineChanged);window.addEventListener('offline',onlineChanged)
+    document.documentElement.classList.toggle('field-large-text',largeText)
+    document.documentElement.classList.toggle('field-high-contrast',highContrast)
+    localStorage.setItem('infrascan-large-text',String(largeText));localStorage.setItem('infrascan-high-contrast',String(highContrast))
+    return()=>{window.removeEventListener('online',onlineChanged);window.removeEventListener('offline',onlineChanged)}
+  },[largeText,highContrast])
 
   // Load available assets and authorized inspections
   useEffect(() => {
@@ -65,6 +83,12 @@ export const Upload: React.FC = () => {
         })
 
         setInspections(eligible)
+        const draft = await loadUploadDraft().catch(() => undefined)
+        if (draft && eligible.some(i => i.inspection_id === draft.inspectionId)) {
+          setSelectedInspectionId(draft.inspectionId); setSelectedAssetId(eligible.find(i=>i.inspection_id===draft.inspectionId)!.asset_id); setSource(draft.source)
+          setFiles(draft.files.map(file=>({id:Math.random().toString(36).slice(2),file,previewUrl:URL.createObjectURL(file),rotation:0})))
+          notify('Saved field draft restored','info',`${draft.files.length} image(s) are ready to retry.`)
+        }
         if (eligible.length > 0) {
           setSelectedInspectionId(eligible[0].inspection_id)
           setSelectedAssetId(eligible[0].asset_id)
@@ -97,7 +121,11 @@ export const Upload: React.FC = () => {
   const addFiles = (newFiles: FileList | File[]) => {
     setError(null)
     setResults(null)
-    const previewList: PreviewFile[] = Array.from(newFiles).map((file) => ({
+    const selected = Array.from(newFiles)
+    const invalid = selected.filter(file => !['image/jpeg','image/png'].includes(file.type) || file.size > 20 * 1024 * 1024)
+    const valid = selected.filter(file => ['image/jpeg','image/png'].includes(file.type) && file.size <= 20 * 1024 * 1024)
+    if (invalid.length) setError(`${invalid.map(file=>file.name).join(', ')}: use JPG or PNG images under 20 MB each.`)
+    const previewList: PreviewFile[] = valid.map((file) => ({
       id: Math.random().toString(36).substring(2, 9),
       file,
       previewUrl: URL.createObjectURL(file),
@@ -166,14 +194,25 @@ export const Upload: React.FC = () => {
         source,
         (pct) => setProgress(pct),
       )
+      await clearUploadDraft().catch(()=>undefined)
 
       setResults(resp.results)
+      if (resp.accepted_count > 0) {
+        const acceptedIds = resp.results.flatMap((item) => item.image ? [item.image.image_id] : [])
+        setAnalysisImageIds(acceptedIds)
+        notify('Images uploaded', 'success', `${acceptedIds.length} image${acceptedIds.length === 1 ? '' : 's'} ready for analysis.`)
+      } else {
+        notify('No images accepted', 'error', 'Review the upload results for details.')
+      }
       // Clean up previews if all were accepted
       if (resp.rejected_count === 0) {
         files.forEach((f) => URL.revokeObjectURL(f.previewUrl))
         setFiles([])
       }
     } catch (err: any) {
+      let savedDraft=false
+      try { await saveUploadDraft(selectedInspectionId,source,files.map(item=>item.file)); savedDraft=true } catch { /* Keep the in-memory files available for retry. */ }
+      notify(online?'Upload failed':'You are offline','error',savedDraft?'Selected images were saved on this device. Retry when connected.':'Selected images remain available on this screen. Retry when connected.')
       setError(
         err.response?.data?.detail ||
           'Upload failed. Please check network connection and credentials.',
@@ -194,11 +233,12 @@ export const Upload: React.FC = () => {
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
+                <div className="mb-3 flex flex-wrap items-center gap-2"><span role="status" className={`inline-flex min-h-12 items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${online?'bg-green-50 text-green-800':'bg-amber-100 text-amber-950'}`}><span className={`h-2 w-2 rounded-full ${online?'bg-green-600':'bg-amber-600'}`}/>{online?'Online':'Offline - uploads paused'}</span><button type="button" onClick={()=>setHighContrast(v=>!v)} aria-pressed={highContrast} className="min-h-12 rounded-md border border-slate-300 px-3 text-xs font-semibold">{highContrast?'Standard contrast':'High contrast'}</button><button type="button" onClick={()=>setLargeText(v=>!v)} aria-pressed={largeText} className="min-h-12 rounded-md border border-slate-300 px-3 text-xs font-semibold">{largeText?'Standard text':'Large text'}</button></div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Inspection Photo Upload
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Capture or upload structural inspection photos with automatic blur
+            Capture from the camera or upload multiple site photos. Images receive automatic blur
             and brightness quality validation.
           </p>
         </div>
@@ -206,6 +246,7 @@ export const Upload: React.FC = () => {
         {error && (
           <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg flex justify-between items-center">
             <span>{error}</span>
+            {!!files.length&&!!selectedInspectionId&&<button type="button" onClick={handleUploadSubmit} disabled={uploading||!online} className="min-h-12 rounded-md bg-[#007CC3] px-4 text-xs font-semibold text-white disabled:opacity-50">{online?'Retry upload':'Waiting for connection'}</button>}
             <button onClick={() => setError(null)} className="text-rose-500 font-bold">&times;</button>
           </div>
         )}
@@ -334,7 +375,7 @@ export const Upload: React.FC = () => {
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-center space-x-2 text-slate-400">
-                    <span className="text-4xl">📸</span>
+                    <UploadCloud size={34} className="text-[#007CC3]" aria-hidden="true" />
                   </div>
                   <div className="text-sm text-slate-600">
                     <span className="font-semibold text-indigo-600 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
@@ -350,16 +391,16 @@ export const Upload: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-4 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                      className="min-h-12 px-4 py-3 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
                     >
                       Choose Files
                     </button>
                     <button
                       type="button"
                       onClick={() => cameraInputRef.current?.click()}
-                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center space-x-1"
+                      className="min-h-12 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center space-x-1"
                     >
-                      <span>📷 Camera</span>
+                      <Camera size={14} aria-hidden="true" /><span> Camera</span>
                     </button>
                   </div>
                 </div>
@@ -452,11 +493,11 @@ export const Upload: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleUploadSubmit}
-                      disabled={uploading || !selectedInspectionId}
-                      className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm shadow transition-colors disabled:opacity-50"
+                      disabled={uploading || !selectedInspectionId || !online}
+                      className="min-h-12 w-full rounded-md bg-[#007CC3] py-3 text-sm font-semibold text-white shadow transition-colors hover:bg-[#006AA8] disabled:opacity-50"
                     >
                       {uploading
-                        ? 'Analyzing & Uploading...'
+                        ? 'Uploading...'
                         : `Upload ${files.length} Photo${files.length > 1 ? 's' : ''}`}
                     </button>
                   </div>
@@ -544,9 +585,16 @@ export const Upload: React.FC = () => {
                 )}
               </div>
             )}
+            {analysisImageIds.length > 0 && (
+              <section className="space-y-4" aria-label="Image crack analysis">
+                <div><h2 className="text-lg font-bold text-slate-900">Crack analysis</h2><p className="mt-1 text-sm text-slate-500">Run the existing model for each accepted image and review its result below.</p></div>
+                {analysisImageIds.map((imageId) => <AIAnalysisPanel key={imageId} imageId={imageId} />)}
+              </section>
+            )}
           </div>
         )}
       </main>
+      {!!files.length&&<div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--surface)] p-3 shadow-[0_-6px_20px_rgba(11,37,69,.12)] md:hidden"><button type="button" onClick={handleUploadSubmit} disabled={uploading||!selectedInspectionId||!online} className="min-h-12 w-full rounded-md bg-[#007CC3] text-sm font-semibold text-white disabled:opacity-50">{uploading?`Uploading ${progress}%`:`Upload ${files.length} photo${files.length===1?'':'s'}`}</button></div>}
     </div>
   )
 }

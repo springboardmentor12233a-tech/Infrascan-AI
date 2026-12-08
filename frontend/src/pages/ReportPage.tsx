@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Navbar } from '../components/Navbar'
 import client from '../api/client'
+import { Copy, Link2, Printer } from 'lucide-react'
+import { useToast } from '../context/ToastContext'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -124,6 +126,7 @@ function formatDate(iso: string): string {
 // ─── Report Page ──────────────────────────────────────────────────────────────
 
 export const ReportPage: React.FC = () => {
+  const { notify } = useToast()
   const { id } = useParams<{ id: string }>()
   const inspectionId = Number(id)
 
@@ -222,6 +225,36 @@ export const ReportPage: React.FC = () => {
     }
   }
 
+  const copySummary = async () => {
+    if (!inspection) return
+    const hindi = localStorage.getItem('infrascan-language') === 'hi'
+    const summary = [
+      hindi ? `InfraScan निरीक्षण #${inspection.inspection_id}` : `InfraScan inspection #${inspection.inspection_id}`,
+      `${hindi?'संपत्ति':'Asset'}: ${inspection.asset_name ?? `#${inspection.asset_id}`}`,
+      `${hindi?'स्थिति':'Status'}: ${inspection.status.replace(/_/g, ' ')}`,
+      `${hindi?'तारीख':'Date'}: ${new Date(inspection.created_at).toLocaleDateString(hindi?'hi-IN':'en-IN')}`,
+      inspection.inspector_name ? `${hindi?'निरीक्षक':'Inspector'}: ${inspection.inspector_name}` : '',
+      inspection.findings_count !== undefined ? `${hindi?'निष्कर्ष':'Findings'}: ${inspection.findings_count}` : '',
+      inspection.overall_condition ? `${hindi?'समग्र स्थिति':'Overall condition'}: ${inspection.overall_condition}` : '',
+      hindi ? 'AI निष्कर्षों की योग्य इंजीनियर द्वारा समीक्षा आवश्यक है।' : 'AI findings require qualified engineer review.',
+    ].filter(Boolean).join('\n')
+    try {
+      await navigator.clipboard.writeText(summary)
+      notify('Summary copied', 'success', 'Inspection summary is on your clipboard.')
+    } catch {
+      notify('Could not copy summary', 'error', 'Clipboard access is unavailable in this browser context.')
+    }
+  }
+
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      notify('Inspection link copied', 'success', 'Recipients need an InfraScan account and access to this inspection.')
+    } catch {
+      notify('Could not copy inspection link', 'error', 'Clipboard access is unavailable in this browser context.')
+    }
+  }
+
   // ── Condition badge ─────────────────────────────────────────────────────────
 
   const conditionColor = (c: string | undefined) => {
@@ -288,9 +321,7 @@ export const ReportPage: React.FC = () => {
             {/* ── Inspection Summary Card ── */}
             {inspection && (
               <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6">
-                <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">
-                  Inspection Summary
-                </h2>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Inspection Summary</h2><div className="flex flex-wrap gap-2"><button type="button" onClick={copySummary} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:border-[#007CC3] hover:text-[#007CC3]"><Copy size={14} aria-hidden="true" />Copy summary</button><button type="button" onClick={copyShareLink} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:border-[#007CC3] hover:text-[#007CC3]"><Link2 size={14} aria-hidden="true" />Copy link</button><button type="button" onClick={()=>window.print()} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:border-[#007CC3] hover:text-[#007CC3]"><Printer size={14} aria-hidden="true" />Print</button></div></div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
                   <div>
                     <p className="text-xs text-slate-500 mb-1">Inspection ID</p>
@@ -343,9 +374,10 @@ export const ReportPage: React.FC = () => {
               </svg>
               <p className="text-amber-200 text-sm leading-relaxed">
                 <span className="font-semibold text-amber-300">Engineer Review Required.</span>{' '}
-                Reports contain AI-generated data and automated analysis. All findings, severity
+                This is a screening and decision-support tool. Final safety decisions must be made by a qualified structural engineer. Reports contain AI-generated data and automated analysis. All findings, severity
                 ratings, and recommendations must be reviewed and verified by a qualified civil or
                 structural engineer before any maintenance or remediation action is taken.
+                <span className="mt-2 block text-xs opacity-75">Hindi is available for the copied summary. The report API does not accept a language parameter, so the generated PDF follows the server template.</span>
               </p>
             </div>
 

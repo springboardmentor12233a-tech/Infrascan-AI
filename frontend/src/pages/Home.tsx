@@ -1,86 +1,22 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
-import { StatusBadge } from '../components/StatusBadge'
+import { ArrowRight, Building2, ClipboardCheck, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Navbar } from '../components/Navbar'
 
-type ConnectionStatus = 'loading' | 'connected' | 'unreachable'
-
-export const Home = () => {
-  const [status, setStatus] = useState<ConnectionStatus>('loading')
-  const [lastChecked, setLastChecked] = useState<string>('')
-
-  // Function to call FastAPI health endpoint
-  const checkStatus = async () => {
-    setStatus('loading')
-    try {
-      // Direct call to FastAPI health check endpoint
-      const response = await axios.get('http://localhost:8000/health', {
-        timeout: 4000,
-      })
-
-      if (response.data && response.data.status === 'ok') {
-        setStatus('connected')
-      } else {
-        setStatus('unreachable')
-      }
-    } catch {
-      setStatus('unreachable')
-    } finally {
-      setLastChecked(new Date().toLocaleTimeString())
-    }
-  }
-
-  // Check backend health on initial component load
-  useEffect(() => {
-    checkStatus()
-  }, [])
-
-  return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-md border border-slate-200 p-8 text-center">
-        {/* App Title and Subtitle */}
-        <h1 className="text-3xl font-bold text-slate-800 tracking-tight">
-          InfraScan
-        </h1>
-        <p className="text-sm text-slate-500 mt-2">
-          AI-Powered Infrastructure Crack Detection
-        </p>
-
-        {/* Backend Connection Status Section */}
-        <div className="mt-8 p-4 bg-slate-50 rounded-lg border border-slate-100 flex flex-col items-center">
-          <p className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">
-            System Status
-          </p>
-          <StatusBadge status={status} />
-
-          {lastChecked && (
-            <p className="text-xs text-slate-400 mt-3">
-              Last checked: {lastChecked}
-            </p>
-          )}
-        </div>
-
-        {/* Action Button */}
-        <div className="mt-6">
-          <button
-            onClick={checkStatus}
-            className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow transition-colors text-sm"
-          >
-            Recheck Connection
-          </button>
-        </div>
-
-        {/* Quick Instructions */}
-        <div className="mt-6 text-left text-xs text-slate-500 bg-slate-50 p-3 rounded border border-slate-100">
-          <p className="font-semibold text-slate-600 mb-1">Quick Note:</p>
-          <p>
-            Make sure the FastAPI backend is running on{' '}
-            <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-700">
-              http://localhost:8000
-            </code>
-            .
-          </p>
-        </div>
+export function Home() {
+  return <div className="app-screen flex min-h-screen flex-col"><Navbar /><main className="flex-1">
+    <section className="border-b border-[var(--border)] bg-[var(--surface)]"><div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.1fr_.9fr] lg:px-8 lg:py-24">
+      <div><div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#007CC3]/20 bg-[#007CC3]/5 px-3 py-1.5 text-xs font-semibold text-[#006AA8]"><ShieldCheck size={14} /> Infrastructure inspection workspace</div>
+        <h1 className="max-w-2xl text-4xl font-bold leading-[1.12] tracking-[-.04em] text-[var(--text-primary)] sm:text-5xl">Inspection evidence, made <span className="text-[#007CC3]">clear and actionable.</span></h1>
+        <p className="mt-5 max-w-xl text-base leading-7 text-[var(--text-secondary)]">Organize bridge, road, and building inspections. Review AI-assisted crack findings, track maintenance, and prepare consistent reports.</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Link to="/register" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#007CC3] px-5 text-sm font-semibold text-white transition hover:bg-[#006AA8]">Access InfraScan AI <ArrowRight size={16} /></Link><Link to="/login" className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-soft)]">Sign in</Link></div>
+        <p className="mt-4 text-xs text-[var(--text-muted)]">AI findings support engineering review; they do not replace a qualified inspection.</p>
       </div>
-    </div>
-  )
+      <div className="app-card overflow-hidden"><div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Inspection workspace</p><p className="mt-1 text-sm font-semibold">Structural condition review</p></div><span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">Engineer review</span></div>
+        <div className="relative flex aspect-[1.45] items-center justify-center overflow-hidden bg-[#E7EDF2]"><div className="absolute inset-0 opacity-35" style={{ backgroundImage: 'linear-gradient(155deg, transparent 35%, #758697 36%, #9AA8B4 52%, transparent 53%), linear-gradient(25deg, transparent 38%, #8998A4 39%, #BEC8CF 65%, transparent 66%)' }} /><div className="relative grid h-[68%] w-[58%] place-items-center rounded border border-dashed border-[#007CC3] bg-[#BAC5CD]/75"><div className="h-[70%] w-[2px] rotate-[18deg] bg-[#D64545]" /><span className="absolute bottom-2 rounded bg-[#0B2545] px-2 py-1 font-mono text-[10px] text-white">DETECTION OVERLAY · SAMPLE</span></div></div>
+        <div className="grid grid-cols-3 divide-x divide-[var(--border)]"><div className="p-4"><p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">Confidence</p><p className="metric-value mt-1 text-sm font-semibold">0.94</p></div><div className="p-4"><p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">Severity</p><p className="mt-1 text-sm font-semibold text-[#D64545]">High</p></div><div className="p-4"><p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">Image</p><p className="metric-value mt-1 text-sm font-semibold">IMG-0428</p></div></div>
+        <p className="border-t border-[var(--border)] px-4 py-2.5 text-[10px] text-[var(--text-muted)]">Illustrative example. Values are not from a live inspection.</p>
+      </div>
+    </div></section>
+    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"><div className="grid gap-4 md:grid-cols-3">{[{icon: Building2,title:'Asset register',text:'Keep infrastructure assets and location details in a shared record.'},{icon: ClipboardCheck,title:'Inspection workflow',text:'Connect scheduled inspections, photos, analysis and follow-up work.'},{icon: ShieldCheck,title:'Reviewable findings',text:'Present model outputs with confidence, severity and engineer review context.'}].map(({icon:Icon,title,text})=><article key={title} className="app-card p-5"><span className="grid h-9 w-9 place-items-center rounded-md bg-[#007CC3]/10 text-[#007CC3]"><Icon size={18}/></span><h2 className="mt-4 text-sm font-semibold">{title}</h2><p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{text}</p></article>)}</div></section>
+  </main></div>
 }

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { Navbar } from '../components/Navbar'
-import { useAuth } from '../context/AuthContext'
 import client from '../api/client'
 
 interface InspectionSummary {
@@ -42,8 +41,6 @@ const SEVERITY_COLORS: Record<number, string> = {
 export const HistoryPage: React.FC = () => {
   const [searchParams] = useSearchParams()
   const assetId = searchParams.get('asset_id')
-  const { role } = useAuth()
-
   const [timeline, setTimeline] = useState<InspectionSummary[]>([])
   const [comparison, setComparison] = useState<ComparisonResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -196,7 +193,7 @@ export const HistoryPage: React.FC = () => {
                   disabled={!selectedA || !selectedB || selectedA === selectedB || comparing}
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors"
                 >
-                  {comparing ? 'Comparing...' : '📊 Compare Selected Inspections'}
+                  {comparing ? 'Comparing...' : ' Compare Selected Inspections'}
                 </button>
                 {selectedA && selectedB && selectedA === selectedB && (
                   <span className="text-[10px] text-rose-500">Select two different inspections.</span>
@@ -230,7 +227,7 @@ export const HistoryPage: React.FC = () => {
                       : comparison.comparison.severity_trend === 'improving' ? 'text-green-600'
                       : 'text-slate-500'
                     }`}>
-                      {comparison.comparison.severity_trend === 'worsening' ? '📈' : comparison.comparison.severity_trend === 'improving' ? '📉' : '➡️'}
+                      {comparison.comparison.severity_trend === 'worsening' ? '' : comparison.comparison.severity_trend === 'improving' ? '' : ''}
                     </div>
                     <div className={`text-xs font-bold uppercase ${
                       comparison.comparison.severity_trend === 'worsening' ? 'text-red-600'
@@ -286,7 +283,7 @@ export const HistoryPage: React.FC = () => {
                 )}
 
                 <div className="text-[10px] text-slate-500 italic bg-amber-50 p-2 rounded border border-amber-100">
-                  ⚠️ {comparison.comparison.note}
+                   {comparison.comparison.note}
                 </div>
               </div>
             )}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Download, Search } from 'lucide-react'
 import { Navbar } from '../components/Navbar'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -17,6 +18,13 @@ export const Inspections: React.FC = () => {
   const { user, role } = useAuth()
   const [inspections, setInspections] = useState<Inspection[]>([])
   const [statusFilter, setStatusFilter] = useState('')
+  const [query, setQuery] = useState('')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+  const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState<'date' | 'id'>('date')
+  const [sortDescending, setSortDescending] = useState(true)
+  const [selected, setSelected] = useState<number[]>([])
   const [loading, setLoading] = useState(true)
 
   // Feedback alerts
@@ -131,6 +139,18 @@ export const Inspections: React.FC = () => {
     }
   }
 
+  const filtered = inspections.filter(i => {
+    const text = `${i.inspection_id} ${i.asset_name || ''} ${i.inspector_name || ''}`.toLowerCase()
+    return (!query || text.includes(query.toLowerCase())) && (!fromDate || i.inspection_date >= fromDate) && (!toDate || i.inspection_date <= toDate)
+  }).sort((a,b)=>{const compare=sortBy==='date'?a.inspection_date.localeCompare(b.inspection_date):a.inspection_id-b.inspection_id;return sortDescending?-compare:compare})
+  const pageSize = 10
+  const pageItems = filtered.slice((page-1)*pageSize,page*pageSize)
+  const exportCsv = () => {
+    const rows = selected.length ? filtered.filter(i=>selected.includes(i.inspection_id)) : filtered
+    const csv = [['Inspection ID','Asset','Date','Inspector','Status'], ...rows.map(i=>[i.inspection_id,i.asset_name||`Asset #${i.asset_id}`,i.inspection_date,i.inspector_name||`User #${i.inspector_id}`,i.status])].map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const link=document.createElement('a');link.href=url;link.download='infrascan-inspections.csv';link.click();URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <Navbar />
@@ -148,14 +168,14 @@ export const Inspections: React.FC = () => {
                 : 'Schedule, track, and review infrastructure inspection workflows.'}
             </p>
           </div>
-          {canCreateInspection && (
+          <div className="flex flex-wrap gap-2">{canCreateInspection && (<Link to="/new-inspection" className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-soft)]">New inspection wizard</Link>)}{canCreateInspection && (
             <button
               onClick={openNewInspectionModal}
               className="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
             >
               + New Inspection
             </button>
-          )}
+          )}</div>
         </div>
 
         {/* Feedback alerts */}
@@ -173,15 +193,16 @@ export const Inspections: React.FC = () => {
         )}
 
         {/* Filter bar */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
+        <div className="app-card mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <label className="relative sm:col-span-2"><Search size={15} className="absolute left-3 top-3 text-slate-400"/><input aria-label="Search inspections" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Search ID, asset or inspector" className="app-input pl-9 text-xs" /></label>
+          <label className="text-[10px] font-semibold uppercase text-slate-500">Status
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-              Filter by Status:
+              
             </span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="app-input mt-1 text-xs"
             >
               <option value="">All Statuses</option>
               {STATUS_OPTIONS.map((st) => (
@@ -190,12 +211,14 @@ export const Inspections: React.FC = () => {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
+          <label className="text-[10px] font-semibold uppercase text-slate-500">From<input type="date" value={fromDate} onChange={e=>{setFromDate(e.target.value);setPage(1)}} className="app-input mt-1 text-xs"/></label>
+          <label className="text-[10px] font-semibold uppercase text-slate-500">To<input type="date" value={toDate} onChange={e=>{setToDate(e.target.value);setPage(1)}} className="app-input mt-1 text-xs"/></label>
           <button
-            onClick={fetchInspections}
-            className="text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 px-3 py-1.5 rounded-lg bg-slate-50"
+            onClick={exportCsv}
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-end rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-soft)]"
           >
-            Refresh
+            <Download size={14}/>Export {selected.length ? `(${selected.length})` : 'CSV'}
           </button>
         </div>
 
@@ -205,26 +228,28 @@ export const Inspections: React.FC = () => {
             <div className="p-8 text-center text-sm text-slate-500 animate-pulse">
               Loading inspections registry...
             </div>
-          ) : inspections.length === 0 ? (
+          ) : filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">
-              No inspections found.
+              {inspections.length ? 'No inspections match these filters.' : 'No inspections found. Create an inspection to get started.'}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
                 <thead className="bg-slate-50 text-slate-600 font-semibold text-xs uppercase tracking-wider">
                   <tr>
-                    <th className="px-5 py-3.5">ID</th>
+                    <th className="px-3 py-3"><input aria-label="Select visible inspections" type="checkbox" checked={pageItems.length>0&&pageItems.every(i=>selected.includes(i.inspection_id))} onChange={e=>setSelected(e.target.checked?Array.from(new Set([...selected,...pageItems.map(i=>i.inspection_id)])):selected.filter(id=>!pageItems.some(i=>i.inspection_id===id)))}/></th>
+                    <th className="px-5 py-3.5"><button type="button" onClick={()=>{setSortBy('id');setSortDescending(v=>sortBy==='id'?!v:true)}}>ID {sortBy==='id'?(sortDescending?'↓':'↑'):''}</button></th>
                     <th className="px-5 py-3.5">Asset</th>
-                    <th className="px-5 py-3.5">Scheduled Date</th>
+                    <th className="px-5 py-3.5"><button type="button" onClick={()=>{setSortBy('date');setSortDescending(v=>sortBy==='date'?!v:true)}}>Scheduled date {sortBy==='date'?(sortDescending?'↓':'↑'):''}</button></th>
                     <th className="px-5 py-3.5">Assigned Inspector</th>
                     <th className="px-5 py-3.5">Status</th>
                     <th className="px-5 py-3.5 text-right">Actions / Transition</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {inspections.map((insp) => (
+                  {pageItems.map((insp) => (
                     <tr key={insp.inspection_id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="px-3 py-4"><input aria-label={`Select inspection ${insp.inspection_id}`} type="checkbox" checked={selected.includes(insp.inspection_id)} onChange={e=>setSelected(e.target.checked?[...selected,insp.inspection_id]:selected.filter(id=>id!==insp.inspection_id))}/></td>
                       <td className="px-5 py-4 font-mono text-xs">
                         <Link
                           to={`/inspections/${insp.inspection_id}`}
@@ -268,7 +293,7 @@ export const Inspections: React.FC = () => {
                             className="px-2.5 py-1 text-xs font-medium rounded bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
                             title="View inspection photos and details"
                           >
-                            📷 Photos
+                             Photos
                           </Link>
                           {role === 'inspector' && insp.inspector_id === user?.user_id ? (
                             <div className="inline-flex space-x-2">
@@ -328,6 +353,7 @@ export const Inspections: React.FC = () => {
               </table>
             </div>
           )}
+          {!loading&&filtered.length>0&&<div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-3 text-xs text-[var(--text-muted)]"><span>{filtered.length} record(s) · Page {page} of {Math.max(1,Math.ceil(filtered.length/pageSize))}</span><div className="flex gap-2"><button disabled={page===1} onClick={()=>setPage(p=>Math.max(1,p-1))} className="rounded border border-[var(--border)] px-3 py-1.5 disabled:opacity-40">Previous</button><button disabled={page>=Math.ceil(filtered.length/pageSize)} onClick={()=>setPage(p=>p+1)} className="rounded border border-[var(--border)] px-3 py-1.5 disabled:opacity-40">Next</button></div></div>}
         </div>
       </main>
 

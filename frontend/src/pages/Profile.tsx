@@ -2,9 +2,13 @@ import React, { useState } from 'react'
 import { Navbar } from '../components/Navbar'
 import { useAuth } from '../context/AuthContext'
 import { usersApi } from '../api/client'
+import { useDemoRole } from '../context/DemoRoleContext'
 
 export const Profile: React.FC = () => {
   const { user, refreshUser } = useAuth()
+  const { demoRole } = useDemoRole()
+  const [confidence, setConfidence] = useState(() => Number(localStorage.getItem('infrascan-confidence') || '0.25'))
+  const [units, setUnits] = useState(() => localStorage.getItem('infrascan-units') || 'metric')
 
   // State for updating full name
   const [fullName, setFullName] = useState(user?.full_name || '')
@@ -113,6 +117,20 @@ export const Profile: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {demoRole === 'engineer' && <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h2 className="text-base font-semibold text-slate-800 mb-1">Analysis preferences</h2>
+            <p className="mb-5 text-xs text-slate-500">Saved in this browser. The confidence threshold is applied to future analysis requests.</p>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <label className="text-sm font-medium text-slate-700">Confidence threshold <span className="metric-value ml-2 text-[#007CC3]">{confidence.toFixed(2)}</span>
+                <input aria-label="Confidence threshold" className="mt-3 block w-full accent-[#007CC3]" type="range" min="0.05" max="0.95" step="0.05" value={confidence} onChange={e=>{const value=Number(e.target.value);setConfidence(value);localStorage.setItem('infrascan-confidence',String(value))}} />
+                <span className="mt-1 flex justify-between text-[10px] text-slate-500"><span>More detections</span><span>Higher confidence</span></span>
+              </label>
+              <label className="text-sm font-medium text-slate-700">Measurement units
+                <select className="mt-2 block w-full max-w-sm rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" value={units} onChange={e=>{setUnits(e.target.value);localStorage.setItem('infrascan-units',e.target.value)}}><option value="metric">Metric (m, mm)</option><option value="imperial">Imperial (ft, in)</option></select>
+              </label>
+            </div>
+          </section>}
 
           {/* Edit Profile Form */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">

@@ -74,6 +74,20 @@ def change_my_password(
 # --- Inspector selection endpoint ---
 
 
+@router.get("/maintenance-engineers", response_model=List[UserResponse])
+def list_maintenance_engineers(
+    current_user: User = Depends(require_roles("admin", "manager", "civil_engineer")),
+    db: Session = Depends(get_db),
+):
+    """List active maintenance engineers for work-order assignment."""
+    return (
+        db.query(User)
+        .filter(User.role == "maintenance_engineer", User.is_active == True)
+        .order_by(User.full_name.asc())
+        .all()
+    )
+
+
 @router.get("/inspectors", response_model=List[UserResponse])
 def list_inspectors(
     current_user: User = Depends(require_roles("admin", "manager", "civil_engineer")),

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Download, FileJson2, FileSpreadsheet, FileText, Table2 } from 'lucide-react'
 import client from '../api/client'
 
 interface Props {
@@ -6,10 +7,10 @@ interface Props {
 }
 
 const FORMATS = [
-  { key: 'pdf', label: 'PDF Report', icon: '📄', color: 'bg-red-700 hover:bg-red-600' },
-  { key: 'csv', label: 'CSV Export', icon: '📊', color: 'bg-green-700 hover:bg-green-600' },
-  { key: 'excel', label: 'Excel Export', icon: '📋', color: 'bg-blue-700 hover:bg-blue-600' },
-  { key: 'json', label: 'JSON Data', icon: '🔢', color: 'bg-teal-700 hover:bg-teal-600' },
+  { key: 'pdf', label: 'PDF Report', icon: FileText, color: 'bg-red-700 hover:bg-red-600' },
+  { key: 'csv', label: 'CSV Export', icon: Table2, color: 'bg-green-700 hover:bg-green-600' },
+  { key: 'excel', label: 'Excel Export', icon: FileSpreadsheet, color: 'bg-blue-700 hover:bg-blue-600' },
+  { key: 'json', label: 'JSON Data', icon: FileJson2, color: 'bg-teal-700 hover:bg-teal-600' },
 ]
 
 const MIME_TYPES: Record<string, string> = {
@@ -68,7 +69,7 @@ export const ReportButton: React.FC<Props> = ({ inspectionId }) => {
             Generating {loading.toUpperCase()}…
           </>
         ) : (
-          <>📥 Export Report ▾</>
+          <><Download size={16} aria-hidden="true"/> Export report</>
         )}
       </button>
 
@@ -80,7 +81,7 @@ export const ReportButton: React.FC<Props> = ({ inspectionId }) => {
               onClick={() => handleDownload(f.key)}
               className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-200 hover:bg-slate-700 transition-colors"
             >
-              <span className="text-lg">{f.icon}</span>
+              <f.icon size={16} aria-hidden="true" />
               {f.label}
             </button>
           ))}

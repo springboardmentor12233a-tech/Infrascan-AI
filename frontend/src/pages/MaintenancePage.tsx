@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Navbar } from '../components/Navbar'
 import client from '../api/client'
+import { useAuth } from '../context/AuthContext'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -11,7 +13,7 @@ type Priority =
   | 'high_priority'
   | 'urgent_engineering_review'
 
-type TaskStatus = 'pending' | 'in_progress' | 'completed'
+type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled'
 
 interface MaintenanceTask {
   task_id: number
@@ -21,6 +23,7 @@ interface MaintenanceTask {
   status: TaskStatus
   assigned_to: number | null
   assigned_to_name?: string
+  asset_name?: string | null
   due_date: string | null
   follow_up_inspection_date: string | null
   inspection_id: number | null
@@ -33,6 +36,7 @@ interface Inspection {
   status: string
   created_at: string
   asset_id: number
+  inspection_date?: string
 }
 
 interface Asset {
@@ -84,24 +88,28 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
   pending: 'Pending',
   in_progress: 'In Progress',
   completed: 'Completed',
+  cancelled: 'Cancelled',
 }
 
 const STATUS_BADGE: Record<TaskStatus, string> = {
   pending: 'bg-slate-700 text-slate-300 border border-slate-600',
   in_progress: 'bg-blue-900/50 text-blue-300 border border-blue-700/50',
   completed: 'bg-green-900/50 text-green-300 border border-green-700/50',
+  cancelled: 'bg-slate-800 text-slate-400 border border-slate-700',
 }
 
 const NEXT_STATUS: Record<TaskStatus, TaskStatus | null> = {
   pending: 'in_progress',
   in_progress: 'completed',
   completed: null,
+  cancelled: null,
 }
 
 const NEXT_STATUS_LABEL: Record<TaskStatus, string | null> = {
   pending: 'Start',
   in_progress: 'Complete',
   completed: null,
+  cancelled: null,
 }
 
 const PRIORITY_OPTIONS: Priority[] = [
@@ -156,10 +164,41 @@ function CreateTaskModal({
     value: CreateTaskPayload[K],
   ) => setForm((f) => ({ ...f, [key]: value }))
 
+  const linkedInspections = inspections.filter(
+    (inspection) => !form.asset_id || inspection.asset_id === form.asset_id,
+  )
+
+  const chooseAsset = (assetId: number | null) => {
+    setForm((current) => ({
+      ...current,
+      asset_id: assetId,
+      inspection_id:
+        current.inspection_id &&
+        inspections.some((inspection) =>
+          inspection.inspection_id === current.inspection_id && inspection.asset_id === assetId,
+        )
+          ? current.inspection_id
+          : null,
+    }))
+  }
+
+  const chooseInspection = (inspectionId: number | null) => {
+    const inspection = inspections.find((item) => item.inspection_id === inspectionId)
+    setForm((current) => ({
+      ...current,
+      inspection_id: inspectionId,
+      asset_id: inspection?.asset_id ?? current.asset_id,
+    }))
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.title.trim()) {
       setError('Title is required.')
+      return
+    }
+    if (!form.asset_id || !form.inspection_id) {
+      setError('Choose an asset and a linked inspection to create this work order.')
       return
     }
     setSubmitting(true)
@@ -167,6 +206,7 @@ function CreateTaskModal({
     try {
       await client.post('/maintenance', {
         ...form,
+        title: form.title.trim(),
         assigned_to: form.assigned_to || undefined,
         inspection_id: form.inspection_id || undefined,
         asset_id: form.asset_id || undefined,
@@ -177,7 +217,8 @@ function CreateTaskModal({
       onClose()
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : 'Failed to create task.'
+        (err as { response?: { data?: { detail?: string } }; message?: string })
+          .response?.data?.detail || 'Could not create this work order. Check the required fields and try again.'
       setError(msg)
     } finally {
       setSubmitting(false)
@@ -275,13 +316,16 @@ function CreateTaskModal({
                 }
                 className="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
               >
-                <option value="">Unassigned</option>
+                <option value="">Leave unassigned</option>
                 {users.map((u) => (
                   <option key={u.user_id} value={u.user_id}>
                     {u.full_name} ({u.role.replace(/_/g, ' ')})
                   </option>
                 ))}
               </select>
+              {users.length === 0 && (
+                <p className="mt-1.5 text-xs text-slate-500">No active maintenance engineers are available yet.</p>
+              )}
             </div>
           </div>
 
@@ -289,9 +333,10 @@ function CreateTaskModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">Due Date</label>
-              <input
+                <input
                 type="date"
                 value={form.due_date ?? ''}
+                min={new Date().toISOString().slice(0, 10)}
                 onChange={(e) => setField('due_date', e.target.value || null)}
                 className="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
               />
@@ -304,6 +349,7 @@ function CreateTaskModal({
               <input
                 type="date"
                 value={form.follow_up_inspection_date ?? ''}
+                min={new Date().toISOString().slice(0, 10)}
                 onChange={(e) =>
                   setField('follow_up_inspection_date', e.target.value || null)
                 }
@@ -316,34 +362,35 @@ function CreateTaskModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                Linked Inspection
+                Linked Inspection <span className="text-red-400">*</span>
               </label>
               <select
                 value={form.inspection_id ?? ''}
-                onChange={(e) =>
-                  setField('inspection_id', e.target.value ? Number(e.target.value) : null)
-                }
+                onChange={(e) => chooseInspection(e.target.value ? Number(e.target.value) : null)}
                 className="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
               >
-                <option value="">None</option>
-                {inspections.map((i) => (
+                <option value="">Choose an inspection</option>
+                {linkedInspections.map((i) => (
                   <option key={i.inspection_id} value={i.inspection_id}>
-                    #{i.inspection_id} — {i.status} ({new Date(i.created_at).toLocaleDateString()})
+                    #{i.inspection_id} — {i.status} ({new Date(i.inspection_date || i.created_at).toLocaleDateString()})
                   </option>
                 ))}
               </select>
+              {form.asset_id && linkedInspections.length === 0 && (
+                <p className="mt-1.5 text-xs text-amber-400">No inspections exist for this asset. Create an inspection first.</p>
+              )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1.5">Linked Asset</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1.5">
+                Linked Asset <span className="text-red-400">*</span>
+              </label>
               <select
                 value={form.asset_id ?? ''}
-                onChange={(e) =>
-                  setField('asset_id', e.target.value ? Number(e.target.value) : null)
-                }
+                onChange={(e) => chooseAsset(e.target.value ? Number(e.target.value) : null)}
                 className="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm"
               >
-                <option value="">None</option>
+                <option value="">Choose an asset</option>
                 {assets.map((a) => (
                   <option key={a.asset_id} value={a.asset_id}>
                     {a.name} ({a.asset_type})
@@ -385,6 +432,8 @@ function CreateTaskModal({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export const MaintenancePage: React.FC = () => {
+  const { role, user } = useAuth()
+  const canManageTasks = role === 'admin' || role === 'manager' || role === 'civil_engineer'
   const [tasks, setTasks] = useState<MaintenanceTask[]>([])
   const [inspections, setInspections] = useState<Inspection[]>([])
   const [assets, setAssets] = useState<Asset[]>([])
@@ -393,6 +442,8 @@ export const MaintenancePage: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [filterTab, setFilterTab] = useState<FilterTab>('all')
+  const [search, setSearch] = useState('')
+  const [success, setSuccess] = useState<string | null>(null)
   const [updatingId, setUpdatingId] = useState<number | null>(null)
 
   // ── Fetch data ──────────────────────────────────────────────────────────────
@@ -401,8 +452,10 @@ export const MaintenancePage: React.FC = () => {
     try {
       const res = await client.get<MaintenanceTask[]>('/maintenance')
       setTasks(res.data)
-    } catch {
-      setError('Failed to load maintenance tasks.')
+      setError(null)
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
+      setError(detail || 'Could not load work orders. Refresh the page or sign in again.')
     }
   }, [])
 
@@ -410,24 +463,29 @@ export const MaintenancePage: React.FC = () => {
     const init = async () => {
       setLoading(true)
       try {
-        const [tasksRes, inspRes, assetsRes, usersRes] = await Promise.all([
+          const usersRequest = canManageTasks
+            ? client.get<User[]>('/users/maintenance-engineers')
+            : Promise.resolve({ data: [] as User[] })
+          const [tasksRes, inspRes, assetsRes, usersRes] = await Promise.all([
           client.get<MaintenanceTask[]>('/maintenance'),
           client.get<Inspection[]>('/inspections'),
-          client.get<Asset[]>('/assets'),
-          client.get<User[]>('/users').catch(() => ({ data: [] })),
+            client.get<{ items: Asset[] }>('/assets', { params: { page_size: 100 } }),
+            usersRequest,
         ])
         setTasks(tasksRes.data)
         setInspections(inspRes.data)
-        setAssets(assetsRes.data)
-        setUsers(usersRes.data as User[])
-      } catch {
-        setError('Failed to load data. Please refresh.')
+          setAssets(assetsRes.data.items)
+          setUsers(usersRes.data)
+          setError(null)
+        } catch (err: unknown) {
+          const detail = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
+          setError(detail || 'Could not load the maintenance workspace. Refresh the page or sign in again.')
       } finally {
         setLoading(false)
       }
     }
     init()
-  }, [])
+  }, [canManageTasks])
 
   // ── Status update ───────────────────────────────────────────────────────────
 
@@ -435,11 +493,15 @@ export const MaintenancePage: React.FC = () => {
     const next = NEXT_STATUS[task.status]
     if (!next) return
     setUpdatingId(task.task_id)
+    setError(null)
+    setSuccess(null)
     try {
       await client.put(`/maintenance/${task.task_id}`, { status: next })
       await fetchTasks()
-    } catch {
-      // silent — task stays unchanged
+      setSuccess(`“${task.title}” moved to ${STATUS_LABEL[next].toLowerCase()}.`)
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
+      setError(detail || 'Could not update this work order. Your change was not saved.')
     } finally {
       setUpdatingId(null)
     }
@@ -448,13 +510,19 @@ export const MaintenancePage: React.FC = () => {
   // ── Filtering ───────────────────────────────────────────────────────────────
 
   const priorityTabs: Priority[] = [...PRIORITY_OPTIONS]
-  const statusTabs: TaskStatus[] = ['pending', 'in_progress', 'completed']
+  const statusTabs: TaskStatus[] = ['pending', 'in_progress', 'completed', 'cancelled']
+  const normalizedSearch = search.trim().toLowerCase()
 
   const filteredTasks = tasks.filter((t) => {
-    if (filterTab === 'all') return true
-    if (priorityTabs.includes(filterTab as Priority)) return t.priority === filterTab
-    if (statusTabs.includes(filterTab as TaskStatus)) return t.status === filterTab
-    return true
+    const matchesTab =
+      filterTab === 'all' ||
+      (priorityTabs.includes(filterTab as Priority) && t.priority === filterTab) ||
+      (statusTabs.includes(filterTab as TaskStatus) && t.status === filterTab)
+    const searchText = [t.title, t.description, t.asset_name, t.assigned_to_name, String(t.task_id)]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    return matchesTab && (!normalizedSearch || searchText.includes(normalizedSearch))
   })
 
   // ── Stats cards ─────────────────────────────────────────────────────────────
@@ -464,6 +532,7 @@ export const MaintenancePage: React.FC = () => {
     pending: tasks.filter((t) => t.status === 'pending').length,
     inProgress: tasks.filter((t) => t.status === 'in_progress').length,
     urgent: tasks.filter((t) => t.priority === 'urgent_engineering_review').length,
+    overdue: tasks.filter((t) => t.due_date && t.due_date < new Date().toISOString().slice(0, 10) && !['completed', 'cancelled'].includes(t.status)).length,
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -472,61 +541,99 @@ export const MaintenancePage: React.FC = () => {
     <div className="min-h-screen bg-slate-900 text-white">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7">
         {/* Page header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">Maintenance Tasks</h1>
-            <p className="text-slate-400 text-sm mt-1">
-              Track and manage infrastructure maintenance work orders
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-400 mb-2">Operations / Work orders</p>
+            <h1 className="text-3xl font-bold tracking-tight text-white">Maintenance</h1>
+            <p className="text-slate-400 text-sm mt-1.5">
+              Keep repairs moving, assign clear ownership, and close the loop with inspections.
             </p>
           </div>
-          <button
-            onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-xl transition-colors shadow-lg shadow-teal-900/30"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            New Task
-          </button>
+          {canManageTasks && (
+            <button
+              onClick={() => { setError(null); setSuccess(null); setShowCreate(true) }}
+              disabled={assets.length === 0 || inspections.length === 0}
+              title={assets.length === 0 ? 'Add an asset first' : inspections.length === 0 ? 'Create an inspection first' : undefined}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-bold rounded-xl transition-all shadow-lg shadow-teal-950/30 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+              </svg>
+              Create work order
+            </button>
+          )}
         </div>
 
+        {canManageTasks && (assets.length === 0 || inspections.length === 0) && !loading && (
+          <div className="rounded-xl border border-amber-700/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+            {assets.length === 0
+              ? 'Add an infrastructure asset before creating a maintenance work order.'
+              : 'Create an inspection for an asset before creating a maintenance work order.'}
+            <Link to={assets.length === 0 ? '/assets' : '/inspections'} className="ml-2 font-semibold text-amber-100 underline underline-offset-2">
+              Go to {assets.length === 0 ? 'assets' : 'inspections'}
+            </Link>
+          </div>
+        )}
+
         {/* Stats cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
           {[
-            { label: 'Total Tasks', value: stats.total, icon: '📋', color: 'text-slate-300' },
-            { label: 'Pending', value: stats.pending, icon: '⏳', color: 'text-yellow-400' },
-            { label: 'In Progress', value: stats.inProgress, icon: '🔧', color: 'text-blue-400' },
-            { label: 'Urgent', value: stats.urgent, icon: '🚨', color: 'text-red-400' },
+            { label: 'All work orders', value: stats.total, icon: '01', color: 'text-white', hint: 'Across your portfolio' },
+            { label: 'Needs action', value: stats.pending, icon: '02', color: 'text-amber-300', hint: 'Ready to be started' },
+            { label: 'In progress', value: stats.inProgress, icon: '03', color: 'text-sky-300', hint: 'Work underway' },
+            { label: 'Overdue', value: stats.overdue, icon: '04', color: 'text-rose-300', hint: 'Past the due date' },
+            { label: 'Urgent', value: stats.urgent, icon: '!', color: 'text-red-300', hint: 'Engineering review' },
           ].map((s) => (
             <div
               key={s.label}
-              className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center gap-4"
+              className="relative overflow-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-4 min-h-28"
             >
-              <span className="text-2xl">{s.icon}</span>
-              <div>
-                <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
-                <p className="text-slate-400 text-xs">{s.label}</p>
+              <span className="absolute right-4 top-3 text-[10px] font-bold tracking-widest text-slate-600">{s.icon}</span>
+              <div className="relative">
+                <p className={`text-3xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
+                <p className="text-slate-200 text-xs font-semibold mt-1">{s.label}</p>
+                <p className="text-slate-500 text-[11px] mt-1">{s.hint}</p>
               </div>
             </div>
           ))}
         </div>
 
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Work order queue</h2>
+              <p className="text-xs text-slate-500 mt-1">Search, filter, and update field work without leaving this view.</p>
+            </div>
+            <label className="relative block w-full lg:w-80">
+              <span className="sr-only">Search work orders</span>
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" strokeWidth="2" />
+                <path strokeLinecap="round" strokeWidth="2" d="m16 16 4 4" />
+              </svg>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search title, asset, assignee..."
+                className="w-full rounded-xl border border-slate-700 bg-slate-950/80 pl-10 pr-10 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500/70"
+              />
+              {search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white">×</button>}
+            </label>
+          </div>
+
         {/* Filter tabs */}
-        <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-1 flex flex-wrap gap-1">
+        <div className="border-t border-slate-800 pt-3 flex flex-wrap gap-2">
           <button
             onClick={() => setFilterTab('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
               filterTab === 'all'
-                ? 'bg-slate-700 text-white'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-teal-400 text-slate-950'
+                : 'bg-slate-800 text-slate-400 hover:text-white'
             }`}
           >
-            All ({tasks.length})
+            All <span className="ml-1 opacity-70">{tasks.length}</span>
           </button>
-
-          <span className="border-l border-slate-700 mx-1" />
 
           {/* Status filters */}
           {statusTabs.map((s) => {
@@ -535,18 +642,16 @@ export const MaintenancePage: React.FC = () => {
               <button
                 key={s}
                 onClick={() => setFilterTab(s)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
                   filterTab === s
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-teal-400 text-slate-950'
+                    : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
                 {STATUS_LABEL[s]} ({count})
               </button>
             )
           })}
-
-          <span className="border-l border-slate-700 mx-1" />
 
           {/* Priority filters */}
           {priorityTabs.map((p) => {
@@ -555,10 +660,10 @@ export const MaintenancePage: React.FC = () => {
               <button
                 key={p}
                 onClick={() => setFilterTab(p)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
                   filterTab === p
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-teal-400 text-slate-950'
+                    : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
                 {PRIORITY_LABELS[p]} ({count})
@@ -566,6 +671,7 @@ export const MaintenancePage: React.FC = () => {
             )
           })}
         </div>
+        </section>
 
         {/* Error state */}
         {error && (
@@ -574,6 +680,11 @@ export const MaintenancePage: React.FC = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             {error}
+          </div>
+        )}
+        {success && (
+          <div role="status" className="rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-200">
+            {success}
           </div>
         )}
 
@@ -594,14 +705,18 @@ export const MaintenancePage: React.FC = () => {
             <div className="text-center">
               <p className="text-slate-300 font-medium">No tasks found</p>
               <p className="text-slate-500 text-sm mt-1">
-                {filterTab === 'all'
-                  ? 'Create your first maintenance task to get started.'
-                  : 'No tasks match the selected filter.'}
+                 {search
+                  ? `No work orders match “${search}”. Try another search.`
+                  : filterTab === 'all'
+                    ? canManageTasks
+                      ? 'Once an inspection identifies work, create a linked work order and assign an engineer.'
+                      : 'No work orders are assigned to you yet. Your coordinator can assign one from this workspace.'
+                    : 'No work orders match the selected filter.'}
               </p>
             </div>
-            {filterTab !== 'all' && (
+            {(filterTab !== 'all' || search) && (
               <button
-                onClick={() => setFilterTab('all')}
+                onClick={() => { setFilterTab('all'); setSearch('') }}
                 className="text-teal-400 hover:text-teal-300 text-sm font-medium transition-colors"
               >
                 Clear filter
@@ -661,19 +776,19 @@ export const MaintenancePage: React.FC = () => {
                           </p>
                           {task.description && (
                             <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
-                              {task.description}
+                            {task.description}
                             </p>
                           )}
                           <div className="flex items-center gap-2 mt-1">
                             {task.inspection_id && (
-                              <span className="text-xs text-slate-600">
+                              <Link to={`/inspections/${task.inspection_id}`} className="text-xs text-teal-500 hover:text-teal-300 transition-colors">
                                 Insp #{task.inspection_id}
-                              </span>
+                              </Link>
                             )}
                             {task.asset_id && (
-                              <span className="text-xs text-slate-600">
-                                Asset #{task.asset_id}
-                              </span>
+                              <Link to={`/assets/${task.asset_id}`} className="text-xs text-slate-500 hover:text-teal-300 transition-colors">
+                                {task.asset_name || `Asset #${task.asset_id}`}
+                              </Link>
                             )}
                           </div>
                         </td>
@@ -710,7 +825,7 @@ export const MaintenancePage: React.FC = () => {
                               </span>
                             </div>
                           ) : (
-                            <span className="text-slate-600 text-sm">—</span>
+                            <span className="text-slate-600 text-sm">Unassigned</span>
                           )}
                         </td>
 
@@ -732,13 +847,13 @@ export const MaintenancePage: React.FC = () => {
                               })}
                             </span>
                           ) : (
-                            <span className="text-slate-600 text-sm">—</span>
+                                    <span className="text-slate-600 text-sm">No due date</span>
                           )}
                         </td>
 
                         {/* Action */}
                         <td className="px-5 py-4 text-right">
-                          {nextStatus && nextLabel ? (
+                          {nextStatus && nextLabel && (canManageTasks || (role === 'maintenance_engineer' && task.assigned_to === user?.user_id)) ? (
                             <button
                               onClick={() => handleStatusAdvance(task)}
                               disabled={isUpdating}
@@ -761,7 +876,7 @@ export const MaintenancePage: React.FC = () => {
                               {nextLabel}
                             </button>
                           ) : (
-                            <span className="text-slate-600 text-xs">Done</span>
+                            <span className="text-slate-600 text-xs">{task.status === 'cancelled' ? 'Cancelled' : 'Complete'}</span>
                           )}
                         </td>
                       </tr>
@@ -774,16 +889,17 @@ export const MaintenancePage: React.FC = () => {
             {/* Table footer */}
             <div className="border-t border-slate-700 px-5 py-3 flex items-center justify-between">
               <p className="text-xs text-slate-500">
-                Showing {filteredTasks.length} of {tasks.length} tasks
+                Showing {filteredTasks.length} of {tasks.length} work orders
               </p>
               <button
-                onClick={fetchTasks}
+                onClick={() => { setSuccess(null); fetchTasks() }}
+                disabled={loading}
                 className="text-xs text-teal-500 hover:text-teal-400 font-medium transition-colors flex items-center gap-1"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
-                Refresh
+                Refresh queue
               </button>
             </div>
           </div>
@@ -791,7 +907,7 @@ export const MaintenancePage: React.FC = () => {
       </main>
 
       {/* Create task modal */}
-      {showCreate && (
+      {showCreate && canManageTasks && (
         <CreateTaskModal
           onClose={() => setShowCreate(false)}
           onCreated={fetchTasks}

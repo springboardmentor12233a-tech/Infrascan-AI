@@ -160,7 +160,7 @@ export const InspectionDetailPage: React.FC = () => {
                 to={`/inspections/${inspection.inspection_id}/report`}
                 className="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center space-x-1"
               >
-                <span>📊 Report History</span>
+                <span> Report History</span>
               </Link>
             )}
             {canReprocessAll && images.length > 0 && (
@@ -169,7 +169,7 @@ export const InspectionDetailPage: React.FC = () => {
                 disabled={reprocessingAll}
                 className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center space-x-1"
               >
-                <span>{reprocessingAll ? 'Processing All...' : '⚡ Re-run Pipeline (All Photos)'}</span>
+                <span>{reprocessingAll ? 'Processing All...' : ' Re-run Pipeline (All Photos)'}</span>
               </button>
             )}
             {canUpload && (
@@ -265,7 +265,7 @@ export const InspectionDetailPage: React.FC = () => {
                     Inspection Photo Gallery
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Compare original photographs with CLAHE-enhanced model inputs. Click "🔬 AI Analysis" on each image for crack detection results.
+                    Compare original photographs with CLAHE-enhanced model inputs. Click " AI Analysis" on each image for crack detection results.
                   </p>
                 </div>
               </div>
@@ -469,7 +469,7 @@ export const InspectionDetailPage: React.FC = () => {
                             {/* GPS coordinates */}
                             {(img.gps_latitude || img.gps_longitude) && (
                               <div className="mt-2 text-[10px] text-slate-500">
-                                📍 GPS: {img.gps_latitude?.toFixed(4)}, {img.gps_longitude?.toFixed(4)}
+                                 GPS: {img.gps_latitude?.toFixed(4)}, {img.gps_longitude?.toFixed(4)}
                               </div>
                             )}
                           </div>
@@ -483,14 +483,14 @@ export const InspectionDetailPage: React.FC = () => {
                                   disabled={isReprocessingThis}
                                   className="text-indigo-600 hover:text-indigo-800 font-semibold disabled:opacity-50"
                                 >
-                                  {isReprocessingThis ? 'Processing...' : '🔄 Preprocess'}
+                                  {isReprocessingThis ? 'Processing...' : ' Preprocess'}
                                 </button>
                               )}
                               <button
                                 onClick={() => toggleAIPanel(img.image_id)}
                                 className="text-teal-600 hover:text-teal-800 font-semibold"
                               >
-                                {isAIExpanded ? '🔬 Hide AI Analysis' : '🔬 AI Analysis'}
+                                {isAIExpanded ? ' Hide AI Analysis' : ' AI Analysis'}
                               </button>
                             </div>
 

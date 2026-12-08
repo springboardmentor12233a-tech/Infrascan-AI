@@ -52,6 +52,8 @@ def _task_to_dict(task: MaintenanceTask) -> dict:
         "priority": task.priority,
         "status": task.status,
         "assigned_to": task.assigned_to,
+        "assigned_to_name": task.assignee.full_name if task.assignee else None,
+        "asset_name": task.asset.name if task.asset else None,
         "created_by": task.created_by,
         "due_date": task.due_date.isoformat() if task.due_date else None,
         "follow_up_inspection_date": task.follow_up_inspection_date.isoformat() if task.follow_up_inspection_date else None,
@@ -68,6 +70,17 @@ def create_task(
 ):
     if body.priority not in TASK_PRIORITIES:
         raise HTTPException(400, detail=f"Invalid priority. Allowed: {TASK_PRIORITIES}")
+
+    inspection = db.query(Inspection).filter(Inspection.inspection_id == body.inspection_id).first()
+    if not inspection:
+        raise HTTPException(404, detail="Inspection not found")
+    if inspection.asset_id != body.asset_id:
+        raise HTTPException(400, detail="The selected inspection does not belong to this asset")
+
+    if body.assigned_to:
+        assignee = db.query(User).filter(User.user_id == body.assigned_to).first()
+        if not assignee or not assignee.is_active or assignee.role != "maintenance_engineer":
+            raise HTTPException(400, detail="Choose an active maintenance engineer")
 
     task = MaintenanceTask(
         inspection_id=body.inspection_id,
@@ -154,9 +167,16 @@ def update_task(
     if not task:
         raise HTTPException(404, detail="Task not found")
 
-    # Only creator, admin, manager, or civil_engineer can update
-    if current_user.role not in ("admin", "manager", "civil_engineer") and task.created_by != current_user.user_id:
+    can_manage = current_user.role in ("admin", "manager", "civil_engineer")
+    is_assigned_engineer = (
+        current_user.role == "maintenance_engineer"
+        and task.assigned_to == current_user.user_id
+    )
+    if not can_manage and not is_assigned_engineer:
         raise HTTPException(403, detail="Access denied")
+
+    if is_assigned_engineer and body.model_fields_set - {"status"}:
+        raise HTTPException(403, detail="Assigned engineers can update task status only")
 
     if body.title is not None:
         task.title = body.title
@@ -169,15 +189,28 @@ def update_task(
     if body.status is not None:
         if body.status not in TASK_STATUSES:
             raise HTTPException(400, detail=f"Invalid status")
+        if is_assigned_engineer:
+            allowed_next = {
+                "pending": "in_progress",
+                "in_progress": "completed",
+            }.get(task.status)
+            if body.status != allowed_next:
+                raise HTTPException(400, detail="Move the task forward one step at a time")
         task.status = body.status
         if body.status == "completed":
             from datetime import datetime
             task.completed_at = datetime.utcnow()
+        else:
+            task.completed_at = None
     if body.assigned_to is not None:
+        assignee = db.query(User).filter(User.user_id == body.assigned_to).first()
+        if not assignee or not assignee.is_active or assignee.role != "maintenance_engineer":
+            raise HTTPException(400, detail="Choose an active maintenance engineer")
+    if "assigned_to" in body.model_fields_set:
         task.assigned_to = body.assigned_to
-    if body.due_date is not None:
+    if "due_date" in body.model_fields_set:
         task.due_date = body.due_date
-    if body.follow_up_inspection_date is not None:
+    if "follow_up_inspection_date" in body.model_fields_set:
         task.follow_up_inspection_date = body.follow_up_inspection_date
 
     db.commit()

@@ -1,9 +1,9 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
 const client = axios.create({
-  baseURL: BASE_URL,
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -54,15 +54,28 @@ export interface InfrastructureAsset {
   importance_level: string
   created_by?: number
   created_at: string
+  last_inspection_date?: string | null
+  inspections?: InspectionSummary[]
+}
+
+export interface InspectionSummary {
+  inspection_id: number
+  inspector_id: number
+  inspector_name?: string | null
+  inspection_date: string
+  status: string
+  created_at: string
 }
 
 // Alias for compatibility with AssetDetail page
-export type AssetDetail = InfrastructureAsset
+export type AssetDetail = InfrastructureAsset & { inspections: InspectionSummary[] }
 
 export interface Inspection {
   inspection_id: number
   asset_id: number
+  asset_name?: string | null
   inspector_id: number
+  inspector_name?: string | null
   inspection_date: string
   status: string
   created_at: string
@@ -108,6 +121,8 @@ export interface UploadResult {
   }>
 }
 
+export type UploadResultItem = UploadResult['results'][number]
+
 // ─── Auth API ─────────────────────────────────────────────────────────────────
 
 export const authApi = {
@@ -129,11 +144,14 @@ export const authApi = {
 export const usersApi = {
   getMe: async (): Promise<User> => { const r = await client.get('/users/me'); return r.data },
   updateMe: async (fullName: string): Promise<User> => { const r = await client.put('/users/me', { full_name: fullName }); return r.data },
-  changePassword: async (current: string, newPw: string): Promise<void> => { await client.post('/users/me/change-password', { current_password: current, new_password: newPw }) },
+  changePassword: async (current: string, newPw: string): Promise<{ message: string }> => { const r = await client.post('/users/me/change-password', { old_password: current, new_password: newPw }); return r.data },
   listAll: async (): Promise<User[]> => { const r = await client.get('/users'); return r.data },
   listInspectors: async (): Promise<User[]> => { const r = await client.get('/users/inspectors'); return r.data },
   updateRole: async (userId: number, role: string): Promise<User> => { const r = await client.put(`/users/${userId}/role`, { role }); return r.data },
   updateActive: async (userId: number, isActive: boolean): Promise<User> => { const r = await client.put(`/users/${userId}/active`, { is_active: isActive }); return r.data },
+  getInspectors: async (): Promise<User[]> => usersApi.listInspectors(),
+  getUsers: async (): Promise<User[]> => usersApi.listAll(),
+  updateActiveStatus: async (userId: number, isActive: boolean): Promise<User> => usersApi.updateActive(userId, isActive),
 }
 
 // ─── Assets API ───────────────────────────────────────────────────────────────
@@ -142,7 +160,7 @@ export const assetsApi = {
   list: async (params?: Record<string, any>): Promise<{ items: InfrastructureAsset[]; total: number; page: number; limit: number }> => {
     const r = await client.get('/assets', { params }); return r.data
   },
-  getById: async (id: number): Promise<InfrastructureAsset> => { const r = await client.get(`/assets/${id}`); return r.data },
+  getById: async (id: number): Promise<AssetDetail> => { const r = await client.get(`/assets/${id}`); return r.data },
   create: async (data: Partial<InfrastructureAsset>): Promise<InfrastructureAsset> => { const r = await client.post('/assets', data); return r.data },
   update: async (id: number, data: Partial<InfrastructureAsset>): Promise<InfrastructureAsset> => { const r = await client.put(`/assets/${id}`, data); return r.data },
   delete: async (id: number): Promise<void> => { await client.delete(`/assets/${id}`) },
@@ -154,7 +172,7 @@ export const assetsApi = {
 export const inspectionsApi = {
   list: async (params?: Record<string, any>): Promise<Inspection[]> => { const r = await client.get('/inspections', { params }); return r.data },
   getById: async (id: number): Promise<Inspection> => { const r = await client.get(`/inspections/${id}`); return r.data },
-  create: async (data: { asset_id: number; inspector_id: number; inspection_date: string }): Promise<Inspection> => {
+  create: async (data: { asset_id: number; inspector_id: number; inspection_date: string; status?: string }): Promise<Inspection> => {
     const r = await client.post('/inspections', data); return r.data
   },
   updateStatus: async (id: number, status: string): Promise<Inspection> => {
@@ -184,8 +202,16 @@ export const imagesApi = {
   preprocessInspection: async (inspectionId: number): Promise<ImageMetadata[]> => {
     const r = await client.post(`/inspections/${inspectionId}/preprocess`); return r.data
   },
-  getFileUrl: (id: number) => `${BASE_URL}/images/${id}/file`,
-  getProcessedUrl: (id: number) => `${BASE_URL}/images/${id}/processed`,
+  getFileUrl: (id: number) => `${API_BASE_URL}/images/${id}/file`,
+  getProcessedUrl: (id: number) => `${API_BASE_URL}/images/${id}/processed`,
+  getFileBlobUrl: async (id: number): Promise<string> => {
+    const r = await client.get<Blob>(`/images/${id}/file`, { responseType: 'blob' })
+    return URL.createObjectURL(r.data)
+  },
+  getProcessedFileBlobUrl: async (id: number): Promise<string> => {
+    const r = await client.get<Blob>(`/images/${id}/processed`, { responseType: 'blob' })
+    return URL.createObjectURL(r.data)
+  },
 }
 
 // ─── Analysis API ─────────────────────────────────────────────────────────────

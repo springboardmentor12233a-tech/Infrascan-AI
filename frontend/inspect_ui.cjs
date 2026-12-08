@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});const p=await b.newPage();await p.goto('http://127.0.0.1:5173/login');console.log(await p.locator('body').innerText());console.log(await p.locator('input').evaluateAll(es=>es.map(e=>({type:e.type,name:e.name,placeholder:e.placeholder,aria:e.getAttribute('aria-label')})))); await b.close()})()

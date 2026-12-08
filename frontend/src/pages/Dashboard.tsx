@@ -1,259 +1,52 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Activity, AlertTriangle, ArrowRight, Building2, ClipboardCheck, RefreshCw, ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
 import { Navbar } from '../components/Navbar'
 import client from '../api/client'
+import { inspectionsApi, type Inspection } from '../api/client'
+import { useAuth } from '../context/AuthContext'
+import { useDemoRole } from '../context/DemoRoleContext'
 
-interface DashboardStats {
-  role: string
-  unread_notifications: number
-  // Inspector
-  total_assigned?: number
-  pending?: number
-  completed?: number
-  total_images_uploaded?: number
-  defects_detected?: number
-  inspections?: Array<{ inspection_id: number; asset_id: number; status: string; inspection_date: string }>
-  // Civil Engineer
-  total_analyzed_images?: number
-  cracked_images?: number
-  severity_distribution?: Record<string, number>
-  pending_engineer_review?: number
-  avg_confidence?: number
-  // Manager
-  total_assets?: number
-  total_inspections?: number
-  active_inspections?: number
-  high_priority_tasks?: number
-  critical_findings?: number
-  completion_rate?: number
-  // Admin
-  total_users?: number
-  active_users?: number
-  total_images?: number
-  total_predictions?: number
-  completed_predictions?: number
-  total_maintenance_tasks?: number
-  pending_tasks?: number
-  recent_audit_logs?: Array<{ action: string; entity_type: string; created_at: string }>
-  // Maintenance engineer
-  total_assigned_tasks?: number
-  in_progress_tasks?: number
-  completed_tasks?: number
+type Stats = Record<string, any>
+const sampleInspections = [
+  { ref: 'DEMO-0241', asset: 'Riverside Bridge', type: 'Bridge', date: '2026-05-18', severity: 'High', color: 'var(--severity-high)' },
+  { ref: 'DEMO-0238', asset: 'East Ring Road, km 12.4', type: 'Road', date: '2026-05-16', severity: 'Medium', color: 'var(--severity-medium)' },
+  { ref: 'DEMO-0232', asset: 'Civic Centre, Block B', type: 'Building', date: '2026-05-12', severity: 'Low', color: 'var(--severity-low)' },
+  { ref: 'DEMO-0227', asset: 'North Viaduct Pier 6', type: 'Bridge', date: '2026-05-08', severity: 'Critical', color: 'var(--severity-critical)' },
+]
+
+function Kpi({ icon: Icon, label, value, helper }: { icon: typeof Activity; label: string; value: string | number; helper: string }) {
+  return <article className="app-card p-4 sm:p-5"><div className="flex items-start justify-between"><span className="grid h-9 w-9 place-items-center rounded-md bg-[#007CC3]/10 text-[#007CC3]"><Icon size={18}/></span><span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">This workspace</span></div><p className="metric-value mt-4 text-2xl font-semibold">{value}</p><h2 className="mt-1 text-xs font-semibold text-[var(--text-secondary)] sm:text-sm">{label}</h2><p className="mt-2 text-[11px] text-[var(--text-muted)]">{helper}</p></article>
 }
 
-const StatCard: React.FC<{
-  label: string
-  value: string | number
-  icon: string
-  color?: string
-  to?: string
-}> = ({ label, value, icon, color = 'bg-teal-600', to }) => {
-  const content = (
-    <div className={`bg-slate-800 border border-slate-700 rounded-xl p-5 flex items-center gap-4 hover:border-slate-500 transition-all ${to ? 'cursor-pointer' : ''}`}>
-      <div className={`w-12 h-12 ${color} rounded-xl flex items-center justify-center text-2xl flex-shrink-0`}>
-        {icon}
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-white">{value}</p>
-        <p className="text-sm text-slate-400">{label}</p>
-      </div>
+export function Dashboard() {
+  const { user, role, token } = useAuth(); const { demoRole } = useDemoRole(); const demoOnly=!token; const [language,setLanguage]=useState<'en'|'hi'>(()=>localStorage.getItem('infrascan-language')==='hi'?'hi':'en'); const t=(en:string,hi:string)=>language==='hi'?hi:en; const [stats,setStats]=useState<Stats|null>(null); const [inspections,setInspections]=useState<Inspection[]>([]); const [tasks,setTasks]=useState<Array<{task_id:number;title:string;priority:string;status:string;asset_name?:string|null;due_date?:string|null;inspection_id?:number|null}>>([]); const [loading,setLoading]=useState(true); const [error,setError]=useState('')
+  const load=()=>{if(!token){setLoading(false);setStats(null);setInspections([]);setTasks([]);return}setLoading(true);setError('');const canListTasks=['admin','manager','civil_engineer','maintenance_engineer'].includes(role||'');Promise.all([client.get('/dashboard/stats'), inspectionsApi.list(),canListTasks?client.get('/maintenance'):Promise.resolve({data:[]})]).then(([s,i,t])=>{setStats(s.data);setInspections(i);setTasks(t.data)}).catch(()=>setError('Dashboard data could not be loaded. Check the connection and retry.')).finally(()=>setLoading(false))}
+  useEffect(load,[])
+  const total=demoOnly?24:stats?.total_inspections ?? stats?.total_assigned ?? inspections.length
+  const cracks=demoOnly?27:stats?.cracked_images ?? stats?.defects_detected ?? stats?.critical_findings ?? '—'
+  const high=demoOnly?6:stats?.critical_findings ?? stats?.high_priority_tasks ?? stats?.pending_engineer_review ?? '—'
+  const actions=demoOnly?3:stats?.pending_tasks ?? stats?.active_inspections ?? inspections.filter(i=>i.status==='assigned'||i.status==='in_progress').length
+  const sampleAttention:Inspection[]=sampleInspections.slice(0,3).map((s,i)=>({inspection_id:241-i,asset_id:900+i,inspector_id:0,inspection_date:s.date,status:i===0?'assigned':i===1?'in_progress':'completed',created_at:s.date,asset_name:s.asset}))
+  const attention=demoOnly?sampleAttention:(demoRole==='manager'&&tasks.length?tasks.filter(t=>t.status!=='completed'&&t.status!=='cancelled').sort((a,b)=>Number(['urgent_engineering_review','high_priority','high'].includes(b.priority))-Number(['urgent_engineering_review','high_priority','high'].includes(a.priority))):demoRole==='engineer'?inspections.filter(i=>i.status==='completed'):demoRole==='inspector'?inspections.filter(i=>i.status==='assigned'||i.status==='in_progress'):inspections.filter(i=>i.status!=='completed'&&i.status!=='reviewed')).slice(0,5)
+  const distribution=stats?.severity_distribution as Record<string,number>|undefined
+  const sevLabels=['Low','Medium','High','Critical']; const sevColors=['var(--severity-low)','var(--severity-medium)','var(--severity-high)','var(--severity-critical)']; const sampleCounts=[18,11,6,2]; const counts=distribution?sevLabels.map((_,i)=>Number(distribution[i]??distribution[String(i+1)]??0)):sampleCounts; const max=Math.max(...counts,1)
+  return <div className="app-screen min-h-screen"><Navbar/><main className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-8">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-[#007CC3]">{demoRole==='inspector'?'Field workspace':demoRole==='engineer'?'Engineering review':demoRole==='manager'?t('Operations overview','परिचालन सारांश'):'Demo role'} · Demo role</p><h1 className="mt-1 text-2xl font-bold tracking-tight">{t('Good day','नमस्ते')}, {user?.full_name?.split(' ')[0] || 'team'}</h1><p className="mt-1 text-sm text-[var(--text-secondary)]">{demoRole==='inspector'?'Assigned site work, recent inspection records, and image capture.':demoRole==='engineer'?'Completed inspections awaiting review, with analysis tools in each record.':t('Inspection activity, findings, and items requiring follow-up.','निरीक्षण गतिविधि, निष्कर्ष और आगे की कार्रवाई।')}</p></div><div className="flex gap-2">{demoRole==='manager'&&<button type="button" onClick={()=>{const next=language==='en'?'hi':'en';setLanguage(next);localStorage.setItem('infrascan-language',next)}} className="min-h-10 rounded-md border border-[var(--border)] px-3 text-xs font-semibold" aria-label="Switch dashboard language">{language==='en'?'हिन्दी':'English'}</button>}{!demoOnly&&<button onClick={load} className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold hover:bg-[var(--surface-soft)]"><RefreshCw size={14}/>{t('Refresh','ताज़ा करें')}</button>}<Link to={demoOnly?'/login':demoRole==='inspector'?'/upload':demoRole==='engineer'?'/inspections':'/new-inspection'} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#007CC3] px-4 text-sm font-semibold text-white hover:bg-[#006AA8]"><ClipboardCheck size={17}/>{demoOnly?t('Sign in to continue','आगे बढ़ने के लिए साइन इन करें'):demoRole==='inspector'?t('New inspection','नया निरीक्षण'):demoRole==='engineer'?t('Review queue','समीक्षा सूची'):t('New inspection','नया निरीक्षण')}</Link></div></div>
+    <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">{demoOnly?'Sample data · Preview only. Sign in to use inspection and analysis services.':`Demo roles change this workspace presentation only. API data and permissions still use your signed-in account (${role?.replace(/_/g,' ')}).`}</div>
+    {error&&<div role="alert" className="mb-5 flex items-center justify-between rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}<button onClick={load} className="font-semibold underline">Retry</button></div>}
+    {loading?<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1,2,3,4].map(i=><div key={i} className="app-card h-36 animate-pulse bg-[var(--surface-soft)]"/>)}</div>:<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Kpi icon={ClipboardCheck} label={t('Total inspections','कुल निरीक्षण')} value={total} helper={t('Inspection records available to your role','आपकी भूमिका के लिए उपलब्ध निरीक्षण रिकॉर्ड')}/><Kpi icon={Activity} label={demoRole==='inspector'?t('Images uploaded','अपलोड की गई तस्वीरें'):t('Cracks detected','दरारें मिलीं')} value={demoRole==='inspector'?stats?.total_images_uploaded??'—':cracks} helper={demoRole==='inspector'?t('Image count reported by the service','सेवा द्वारा बताई गई तस्वीरों की संख्या'):t('Model findings returned by the service','मॉडल से प्राप्त निष्कर्ष')}/><Kpi icon={ShieldAlert} label={t('High-priority items','उच्च प्राथमिकता वाले मामले')} value={high} helper={t('Available review or maintenance count','उपलब्ध समीक्षा या रखरखाव की संख्या')}/><Kpi icon={Building2} label={t('Assets needing action','कार्रवाई आवश्यक संपत्तियां')} value={actions} helper={t('Open inspections or pending tasks','खुले निरीक्षण या लंबित कार्य')}/></div>}
+    <div className="mt-5 grid gap-5 lg:grid-cols-[1.05fr_.95fr]">
+      <section className="app-card p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold">Finding severity</h2><p className="mt-1 text-xs text-[var(--text-muted)]">{distribution?'From dashboard service':'Illustrative distribution'}</p></div>{!distribution&&<span className="rounded bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800">Sample data</span>}</div><div className="mt-5 space-y-4">{sevLabels.map((label,i)=><div key={label} className="grid grid-cols-[72px_1fr_32px] items-center gap-3"><span className="text-xs text-[var(--text-secondary)]">{label}</span><div className="h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]"><div className="h-full rounded-full" style={{width:`${Math.round(counts[i]/max*100)}%`,backgroundColor:sevColors[i]}}/></div><span className="metric-value text-right text-xs">{counts[i]}</span></div>)}</div><div className="mt-6 border-t border-[var(--border)] pt-4"><h3 className="text-xs font-semibold">Inspection activity trend</h3><div className="mt-3 flex h-20 items-end gap-2" aria-label="Sample inspection activity trend">{[30,45,38,60,54,72,65,84,70,92,77,100].map((v,i)=><div key={i} className="flex-1 rounded-t-sm bg-[#007CC3]/70" style={{height:`${v}%`}} title={`Sample period ${i+1}`}/>)}</div><p className="mt-2 text-[10px] text-[var(--text-muted)]">Sample trend · time-series history is not available from the current API.</p></div></section>
+      <section className="app-card p-5">
+        <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold">{demoOnly?'Sample attention list':demoRole==='engineer'?'Completed inspections awaiting review':demoRole==='inspector'?'Recent field assignments':demoRole==='manager'?'Priority maintenance queue':'Needs attention'}</h2><p className="mt-1 text-xs text-[var(--text-muted)]">{demoRole==='engineer'?'Workflow status is shown; severity review is available on the inspection detail.':demoRole==='inspector'?'Recent inspection records; a recent-upload feed is not provided by the API.':demoRole==='manager'?'Open maintenance tasks sorted by urgency, when available.':'Open inspections assigned to your workspace'}</p></div><Link to={demoOnly?'/login':demoRole==='manager'?'/maintenance':'/inspections'} className="inline-flex items-center gap-1 text-xs font-semibold text-[#007CC3]">Open list<ArrowRight size={13}/></Link></div>
+        {attention.length ? <div className="mt-4 divide-y divide-[var(--border)]">{attention.map(item => {
+          if ('task_id' in item) return <Link key={item.task_id} to={demoOnly?'/login':'/maintenance'} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.title}</p><p className="mt-1 text-[11px] text-[var(--text-muted)]">{item.asset_name||'Asset not linked'}{item.due_date?` - Due ${new Date(item.due_date).toLocaleDateString()}`:''}</p></div><span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold capitalize text-amber-900">{item.priority.replace(/_/g,' ')}</span></Link>
+          return <Link key={item.inspection_id} to={demoOnly?'/login':`/inspections/${item.inspection_id}`} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.asset_name||`Asset #${item.asset_id}`}</p><p className="mt-1 text-[11px] text-[var(--text-muted)]">Inspection #{item.inspection_id} - {new Date(item.inspection_date).toLocaleDateString()}</p></div><span className="shrink-0 rounded-full bg-[#007CC3]/10 px-2.5 py-1 text-[10px] font-semibold capitalize text-[#006AA8]">{item.status.replace(/_/g,' ')}</span></Link>
+        })}</div> : <div className="mt-6 rounded-md border border-dashed border-[var(--border)] p-6 text-center"><AlertTriangle size={19} className="mx-auto text-[var(--text-muted)]"/><p className="mt-2 text-xs font-semibold">No open items</p><p className="mt-1 text-[11px] text-[var(--text-muted)]">New assigned inspections will appear here.</p></div>}
+      </section>
     </div>
-  )
-  return to ? <Link to={to}>{content}</Link> : <div>{content}</div>
-}
-
-const SeverityBar: React.FC<{ dist: Record<string, number> }> = ({ dist }) => {
-  const labels = ['No Damage', 'Minor', 'Moderate', 'Severe', 'Critical']
-  const colors = ['bg-green-500', 'bg-teal-500', 'bg-yellow-500', 'bg-orange-500', 'bg-red-600']
-  const total = Object.values(dist).reduce((a, b) => a + b, 0) || 1
-  return (
-    <div className="bg-slate-800 border border-slate-700 rounded-xl p-5">
-      <h3 className="text-sm font-semibold text-slate-300 mb-4">Severity Distribution</h3>
-      <div className="space-y-3">
-        {labels.map((lbl, i) => {
-          const count = dist[i] || 0
-          const pct = Math.round((count / total) * 100)
-          return (
-            <div key={i} className="flex items-center gap-3">
-              <span className="text-xs text-slate-400 w-20 flex-shrink-0">{lbl}</span>
-              <div className="flex-1 h-2 bg-slate-600 rounded-full overflow-hidden">
-                <div className={`h-full rounded-full ${colors[i]}`} style={{ width: `${pct}%` }} />
-              </div>
-              <span className="text-xs text-slate-400 w-8 text-right">{count}</span>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-export const Dashboard: React.FC = () => {
-  const { user, role } = useAuth()
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    client.get('/dashboard/stats')
-      .then(res => setStats(res.data))
-      .catch(() => setStats(null))
-      .finally(() => setLoading(false))
-  }, [])
-
-  const renderInspectorDash = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Assigned" value={stats?.total_assigned ?? 0} icon="📋" color="bg-blue-600" to="/inspections" />
-        <StatCard label="In Progress / Pending" value={stats?.pending ?? 0} icon="⏳" color="bg-yellow-600" />
-        <StatCard label="Completed" value={stats?.completed ?? 0} icon="✅" color="bg-green-600" />
-        <StatCard label="Defects Detected" value={stats?.defects_detected ?? 0} icon="⚠️" color="bg-red-600" />
-      </div>
-      <StatCard label="Images Uploaded" value={stats?.total_images_uploaded ?? 0} icon="🖼️" color="bg-purple-600" to="/upload" />
-      {/* Recent inspections */}
-      {stats?.inspections && stats.inspections.length > 0 && (
-        <div className="bg-slate-800 border border-slate-700 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-300 mb-4">Recent Inspections</h3>
-          <div className="space-y-2">
-            {stats.inspections.map(insp => (
-              <Link key={insp.inspection_id} to={`/inspections/${insp.inspection_id}`}
-                className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg hover:bg-slate-700 transition-colors">
-                <span className="text-sm text-white">Inspection #{insp.inspection_id}</span>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-400">{insp.inspection_date}</span>
-                  <span className={`px-2 py-0.5 text-xs rounded-full ${
-                    insp.status === 'completed' ? 'bg-green-900 text-green-300' :
-                    insp.status === 'in_progress' ? 'bg-blue-900 text-blue-300' :
-                    'bg-slate-700 text-slate-300'
-                  }`}>{insp.status}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-
-  const renderEngineerDash = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Analyzed Images" value={stats?.total_analyzed_images ?? 0} icon="🔬" color="bg-teal-600" />
-        <StatCard label="Cracked Images" value={stats?.cracked_images ?? 0} icon="💥" color="bg-red-600" />
-        <StatCard label="Pending Review" value={stats?.pending_engineer_review ?? 0} icon="👨‍💼" color="bg-orange-600" />
-        <StatCard label="Avg Confidence" value={`${((stats?.avg_confidence ?? 0) * 100).toFixed(1)}%`} icon="📊" color="bg-purple-600" />
-      </div>
-      {stats?.severity_distribution && Object.keys(stats.severity_distribution).length > 0 && (
-        <SeverityBar dist={stats.severity_distribution} />
-      )}
-    </div>
-  )
-
-  const renderManagerDash = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <StatCard label="Total Assets" value={stats?.total_assets ?? 0} icon="🏗️" color="bg-blue-600" to="/assets" />
-        <StatCard label="Total Inspections" value={stats?.total_inspections ?? 0} icon="📋" color="bg-teal-600" to="/inspections" />
-        <StatCard label="Active Inspections" value={stats?.active_inspections ?? 0} icon="⏳" color="bg-yellow-600" />
-        <StatCard label="High Priority Tasks" value={stats?.high_priority_tasks ?? 0} icon="🔥" color="bg-red-600" to="/maintenance" />
-        <StatCard label="Critical Findings" value={stats?.critical_findings ?? 0} icon="🚨" color="bg-red-700" />
-        <StatCard label="Completion Rate" value={`${stats?.completion_rate ?? 0}%`} icon="✅" color="bg-green-600" />
-      </div>
-    </div>
-  )
-
-  const renderAdminDash = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Total Users" value={stats?.total_users ?? 0} icon="👥" color="bg-blue-600" to="/users" />
-        <StatCard label="Active Users" value={stats?.active_users ?? 0} icon="✅" color="bg-green-600" />
-        <StatCard label="Total Assets" value={stats?.total_assets ?? 0} icon="🏗️" color="bg-teal-600" to="/assets" />
-        <StatCard label="Total Inspections" value={stats?.total_inspections ?? 0} icon="📋" color="bg-purple-600" to="/inspections" />
-        <StatCard label="Total Images" value={stats?.total_images ?? 0} icon="🖼️" color="bg-indigo-600" />
-        <StatCard label="AI Predictions" value={stats?.total_predictions ?? 0} icon="🤖" color="bg-orange-600" />
-        <StatCard label="Maintenance Tasks" value={stats?.total_maintenance_tasks ?? 0} icon="🔧" color="bg-yellow-600" to="/maintenance" />
-        <StatCard label="Pending Tasks" value={stats?.pending_tasks ?? 0} icon="⏳" color="bg-red-600" />
-      </div>
-      {/* Recent audit logs */}
-      {stats?.recent_audit_logs && stats.recent_audit_logs.length > 0 && (
-        <div className="bg-slate-800 border border-slate-700 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-300 mb-4">Recent Activity</h3>
-          <div className="space-y-2">
-            {stats.recent_audit_logs.map((log, i) => (
-              <div key={i} className="flex items-center justify-between p-2 bg-slate-700/40 rounded-lg">
-                <span className="text-sm text-slate-300 capitalize">{log.action.replace(/_/g, ' ')}</span>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-teal-400 capitalize">{log.entity_type}</span>
-                  <span className="text-xs text-slate-500">{new Date(log.created_at).toLocaleString()}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-
-  const renderMaintenanceDash = () => (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <StatCard label="Assigned Tasks" value={stats?.total_assigned_tasks ?? 0} icon="🔧" color="bg-blue-600" to="/maintenance" />
-      <StatCard label="Pending" value={stats?.pending_tasks ?? 0} icon="⏳" color="bg-yellow-600" />
-      <StatCard label="In Progress" value={stats?.in_progress_tasks ?? 0} icon="🔨" color="bg-orange-600" />
-      <StatCard label="Completed" value={stats?.completed_tasks ?? 0} icon="✅" color="bg-green-600" />
-    </div>
-  )
-
-  return (
-    <div className="min-h-screen bg-slate-900">
-      <Navbar />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page header */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">
-            Welcome back, <span className="text-teal-400">{user?.full_name}</span>
-          </h1>
-          <p className="text-slate-400 text-sm mt-1">
-            {role?.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} Dashboard &mdash;
-            {stats?.unread_notifications ? (
-              <span className="text-orange-400 ml-1">{stats.unread_notifications} unread notification{stats.unread_notifications !== 1 ? 's' : ''}</span>
-            ) : (
-              <span className="ml-1">No unread notifications</span>
-            )}
-          </p>
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map(i => (
-              <div key={i} className="bg-slate-800 rounded-xl p-5 h-24 animate-pulse border border-slate-700" />
-            ))}
-          </div>
-        ) : (
-          <>
-            {role === 'inspector' && renderInspectorDash()}
-            {role === 'civil_engineer' && renderEngineerDash()}
-            {role === 'manager' && renderManagerDash()}
-            {role === 'admin' && renderAdminDash()}
-            {role === 'maintenance_engineer' && renderMaintenanceDash()}
-          </>
-        )}
-
-        {/* Quick links */}
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[
-            { to: '/assets', label: 'View Assets', icon: '🏗️' },
-            { to: '/inspections', label: 'Inspections', icon: '📋' },
-            { to: '/map', label: 'Damage Map', icon: '🗺️' },
-            { to: '/maintenance', label: 'Maintenance', icon: '🔧' },
-          ].map(({ to, label, icon }) => (
-            <Link key={to} to={to}
-              className="flex items-center gap-3 p-3 bg-slate-800 border border-slate-700 rounded-xl hover:border-teal-600 hover:bg-slate-700/50 transition-all">
-              <span className="text-xl">{icon}</span>
-              <span className="text-sm text-slate-300 font-medium">{label}</span>
-            </Link>
-          ))}
-        </div>
-      </main>
-    </div>
-  )
+    {!inspections.length&&<section className="app-card mt-5 overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-4"><div><h2 className="text-sm font-semibold">Inspection examples</h2><p className="mt-1 text-xs text-[var(--text-muted)]">Preview of how a populated workspace can look.</p></div><span className="rounded bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800">Sample data · not stored</span></div><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-[var(--surface-soft)] text-[var(--text-muted)]"><tr>{['Reference','Asset','Type','Date','Severity'].map(h=><th key={h} className="px-5 py-3 font-semibold">{h}</th>)}</tr></thead><tbody className="divide-y divide-[var(--border)]">{sampleInspections.map(row=><tr key={row.ref}><td className="metric-value px-5 py-3">{row.ref}</td><td className="px-5 py-3 font-medium">{row.asset}</td><td className="px-5 py-3">{row.type}</td><td className="px-5 py-3">{row.date}</td><td className="px-5 py-3"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{background:row.color}}/>{row.severity}</span></td></tr>)}</tbody></table></div></section>}
+    <p className="mt-5 text-[10px] text-[var(--text-muted)]">Signed in as {role?.replace(/_/g,' ')} · Counts depend on the permissions and fields returned by the service.</p>
+  </main></div>
 }

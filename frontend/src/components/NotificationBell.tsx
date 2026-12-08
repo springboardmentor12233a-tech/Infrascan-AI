@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { AlertTriangle, Bell, CheckCircle2, Info, OctagonAlert } from 'lucide-react'
 import client from '../api/client'
 
 interface Notification {
@@ -12,20 +13,12 @@ interface Notification {
   created_at: string
 }
 
-const levelColors: Record<string, string> = {
-  info: 'bg-blue-500',
-  low: 'bg-green-500',
-  medium: 'bg-yellow-500',
-  high: 'bg-orange-500',
-  critical: 'bg-red-600',
-}
-
-const levelIcons: Record<string, string> = {
-  info: 'ℹ️',
-  low: '✅',
-  medium: '⚠️',
-  high: '🔶',
-  critical: '🚨',
+const levelIcons = {
+  info: Info,
+  low: CheckCircle2,
+  medium: AlertTriangle,
+  high: AlertTriangle,
+  critical: OctagonAlert,
 }
 
 export const NotificationBell: React.FC = () => {
@@ -78,14 +71,14 @@ export const NotificationBell: React.FC = () => {
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
+        aria-label="Notifications"
+        aria-expanded={open}
         className="relative p-2 text-slate-300 hover:text-white transition-colors"
         title="Notifications"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-        </svg>
+        <Bell className="h-5 w-5" aria-hidden="true" />
         {unreadCount > 0 && (
           <span className="absolute top-1 right-1 h-4 w-4 bg-red-500 rounded-full text-xs flex items-center justify-center text-white font-bold">
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -107,7 +100,7 @@ export const NotificationBell: React.FC = () => {
           <div className="max-h-96 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="p-6 text-center text-slate-400 text-sm">
-                <div className="text-3xl mb-2">🔔</div>
+                <Bell className="mx-auto mb-2 h-6 w-6 text-slate-500" aria-hidden="true" />
                 No notifications yet
               </div>
             ) : (
@@ -122,7 +115,7 @@ export const NotificationBell: React.FC = () => {
                   }}
                 >
                   <div className="flex items-start gap-3">
-                    <span className="text-lg flex-shrink-0">{levelIcons[n.level] || 'ℹ️'}</span>
+                    {(() => { const LevelIcon = levelIcons[n.level as keyof typeof levelIcons] || Info; return <LevelIcon className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-500" aria-hidden="true" /> })()}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-white text-sm font-medium truncate">{n.title}</span>
