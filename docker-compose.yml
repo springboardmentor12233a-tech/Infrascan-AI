@@ -1,29 +1,41 @@
 version: '3.8'
 
 services:
+  database:
+    image: postgres:15-alpine
+    container_name: infrascan-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: infrascan
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
   backend:
     build:
       context: .
-      dockerfile: Dockerfile.backend
+      dockerfile: backend/Dockerfile
     container_name: infrascan-backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgrespassword@database:5432/infrascan
+      SECRET_KEY: infrascan-production-secret-civil-ai-2026
+      ENVIRONMENT: production
     ports:
       - "8000:8000"
-    environment:
-      - DATABASE_URL=sqlite:///./infrascan.db
-      - SECRET_KEY=infrascan-super-secret-key-production-ready
-      - ALGORITHM=HS256
-      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
-      - UPLOAD_PATH=./uploads
     volumes:
-      - backend-data:/app/backend/uploads
-      - backend-reports:/app/backend/reports
-      - backend-db:/app/backend
+      - ./backend/uploads:/app/uploads
+      - ./backend/reports:/app/reports
+    depends_on:
+      - database
     restart: unless-stopped
 
   frontend:
     build:
-      context: .
-      dockerfile: Dockerfile.frontend
+      context: ./frontend
+      dockerfile: Dockerfile
     container_name: infrascan-frontend
     ports:
       - "5173:80"
@@ -32,6 +44,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  backend-data:
-  backend-reports:
-  backend-db:
+  pgdata:

@@ -1,23 +1,28 @@
 {
-    "scripts": {
-        "dev": "vite",
-        "build": "vite build",
-        "preview": "vite preview"
-    },
-    "dependencies": {
-        "@tailwindcss/vite": "^4.3.5",
-        "@vitejs/plugin-react": "latest",
-        "axios": "^1.21.1",
-        "chart.js": "latest",
-        "lucide-react": "latest",
-        "plotly.js-dist-min": "latest",
-        "react": "latest",
-        "react-chartjs-2": "latest",
-        "react-dom": "latest",
-        "react-plotly.js": "latest",
-        "react-router-dom": "^7.18.7",
-        "tailwindcss": "^4.3.5",
-        "vite": "latest"
-    },
-    "type": "module"
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "chart.js": "^4.5.1",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.61.0",
+    "react": "^19.3.1",
+    "react-chartjs-2": "^5.3.1",
+    "react-dom": "^19.3.1",
+    "react-leaflet": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "oxlint": "^1.88.0",
+    "vite": "^8.3.4"
+  }
 }

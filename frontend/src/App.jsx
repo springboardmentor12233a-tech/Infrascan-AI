@@ -1,99 +1,164 @@
-import { useState } from "react";
-import "./App.css";
+import React, { Suspense, lazy, useState, useEffect } from 'react';
+import Sidebar from './components/Sidebar';
+import Navbar from './components/Navbar';
+import AuthPage from './pages/AuthPage';
+import { api } from './services/api';
 
-function App() {
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState(null);
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AssetsPage = lazy(() => import('./pages/AssetsPage'));
+const NewInspectionPage = lazy(() => import('./pages/NewInspectionPage'));
+const AnalysisPage = lazy(() => import('./pages/AnalysisPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
-  const handleFileChange = (event) => {
-    const selectedFile = event.target.files[0];
+export default function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('infrascan_theme') || 'light');
+  const [currentUser, setCurrentUser] = useState(() => api.getCurrentStoredUser());
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [currentRole, setCurrentRole] = useState(() => {
+    const stored = api.getCurrentStoredUser();
+    return stored?.role || 'Civil Engineer';
+  });
+  const [selectedAsset, setSelectedAsset] = useState(null);
+  const [currentInspection, setCurrentInspection] = useState(null);
+  const [inspectionImageSrc, setInspectionImageSrc] = useState(null);
+  const [analysisResult, setAnalysisResult] = useState(null);
 
-    if (selectedFile) {
-      setFile(selectedFile);
-      setPreview(URL.createObjectURL(selectedFile));
-      setMessage("");
-    }
+  // Apply light/dark theme to document
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('infrascan_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
   };
 
-  const handleUpload = async () => {
-    if (!file) {
-      setMessage("Please select an image first.");
-      return;
+  const handleLoginSuccess = (user) => {
+    setCurrentUser(user);
+    if (user?.role) {
+      setCurrentRole(user.role);
     }
+    setActiveTab('dashboard');
+  };
 
-    const formData = new FormData();
-    formData.append("file", file);
+  const handleLogout = () => {
+    api.logout();
+    setCurrentUser(null);
+    setActiveTab('dashboard');
+  };
 
+  const handleSelectAssetForInspection = (asset) => {
+    setSelectedAsset(asset);
+    setActiveTab('new-inspection');
+  };
+
+  const handleInspectionCreated = (inspection, imageSrc, result) => {
+    setCurrentInspection(inspection);
+    setInspectionImageSrc(imageSrc);
+    setAnalysisResult(result);
+    setActiveTab('analysis');
+  };
+
+  const handleInspectHistoricalItem = (inspection) => {
+    setCurrentInspection(inspection);
+    setAnalysisResult(null);
+    setActiveTab('analysis');
+  };
+
+  const handleRoleChange = async (newRole) => {
+    setCurrentRole(newRole);
     try {
-      setLoading(true);
-
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/upload",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Upload failed.");
+      const res = await api.switchRole(newRole);
+      if (res && res.user) {
+        setCurrentUser(res.user);
       }
-
-      setMessage("Image uploaded successfully!");
-    } catch (error) {
-      setMessage(error.message || "Unable to connect to backend.");
-    } finally {
-      setLoading(false);
+    } catch (e) {
+      console.warn('Role switch fallback:', e);
+      if (currentUser) {
+        const updated = { ...currentUser, role: newRole };
+        setCurrentUser(updated);
+        localStorage.setItem('infrascan_user', JSON.stringify(updated));
+      }
     }
   };
+
+  // If not logged in, render the Field Worker Authentication & Registration portal
+  if (!currentUser) {
+    return <AuthPage onLoginSuccess={handleLoginSuccess} theme={theme} onToggleTheme={toggleTheme} />;
+  }
 
   return (
-    <div className="app">
-      <header className="navbar">
-        <h2>InfraScan</h2>
-        <span>AI-Powered Infrastructure Assessment</span>
-      </header>
+    <div className="app-container">
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+      />
 
-      <main className="container">
-        <section className="welcome">
-          <h1>Infrastructure Damage Assessment</h1>
-          <p>
-            Upload infrastructure images for crack and damage assessment.
-          </p>
-        </section>
+      <div className="main-content">
+        <Navbar
+          currentUser={currentUser}
+          currentRole={currentRole}
+          onRoleChange={handleRoleChange}
+          onLogout={handleLogout}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
 
-        <section className="upload-card">
-          <h2>Upload Infrastructure Image</h2>
+        <main style={{ flex: 1 }}>
+          <Suspense
+            fallback={
+              <div className="page-wrapper" style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                Loading module...
+              </div>
+            }
+          >
+            {activeTab === 'dashboard' && (
+              <DashboardPage onNavigate={setActiveTab} />
+            )}
 
-          <input
-            type="file"
-            accept=".jpg,.jpeg,.png"
-            onChange={handleFileChange}
-          />
+            {activeTab === 'assets' && (
+              <AssetsPage onSelectAssetForInspection={handleSelectAssetForInspection} />
+            )}
 
-          {preview && (
-            <div className="preview">
-              <img src={preview} alt="Selected infrastructure" />
-            </div>
-          )}
+            {activeTab === 'new-inspection' && (
+              <NewInspectionPage
+                preselectedAsset={selectedAsset}
+                onInspectionCreated={handleInspectionCreated}
+              />
+            )}
 
-          <button onClick={handleUpload} disabled={loading}>
-            {loading ? "Uploading..." : "Upload Image"}
-          </button>
+            {activeTab === 'analysis' && (
+              <AnalysisPage
+                currentInspection={currentInspection}
+                inspectionImageSrc={inspectionImageSrc}
+                analysisResult={analysisResult}
+                onNavigate={setActiveTab}
+              />
+            )}
 
-          {message && <p className="message">{message}</p>}
-        </section>
-      </main>
+            {activeTab === 'history' && (
+              <HistoryPage onInspectItem={handleInspectHistoricalItem} />
+            )}
 
-      <footer>
-        InfraScan | AI-Powered Crack & Damage Assessment
-      </footer>
+            {activeTab === 'maintenance' && (
+              <MaintenancePage />
+            )}
+
+            {activeTab === 'reports' && (
+              <ReportsPage />
+            )}
+
+            {activeTab === 'models' && (
+              <SettingsPage />
+            )}
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
 }
-
-export default App;
